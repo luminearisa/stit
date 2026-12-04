@@ -3,8 +3,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/data.php';
 require_once __DIR__ . '/lib/ui.php';
+require_once __DIR__ . '/lib/seo.php';
 
 $theme = theme_style($event);
+$pageTitle = 'Event &amp; Pelatihan — ' . $event['organizer_short'];
+$pageDescription = 'Daftar event dan pelatihan ' . $event['organizer_short']
+    . ': yang sedang berlangsung, akan datang, dan sudah berlangsung.';
 $groups = [
     'ongoing'  => ['label' => 'Sedang Berlangsung', 'note' => 'Event yang saat ini masih berjalan'],
     'upcoming' => ['label' => 'Akan Datang', 'note' => 'Jadwal event yang segera diselenggarakan'],
@@ -21,8 +25,18 @@ foreach ($events as $item) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Event &amp; Pelatihan — <?= e($event['organizer_short']) ?></title>
-  <meta name="description" content="Daftar event dan pelatihan <?= e($event['organizer_short']) ?>: yang sedang berlangsung, akan datang, dan sudah berlangsung.">
+  <title><?= $pageTitle ?></title>
+  <meta name="description" content="<?= e($pageDescription) ?>">
+  <?php
+  seo_meta([
+      'title' => html_entity_decode($pageTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+      'description' => $pageDescription,
+      'path' => '',
+      'image' => 'assets/flyer.jpeg',
+  ]);
+  seo_json_ld(seo_site_schema());
+  seo_json_ld(seo_event_list_schema($events));
+  ?>
   <link rel="stylesheet" href="assets/event.css">
   <script src="assets/app.js" defer></script>
 </head>

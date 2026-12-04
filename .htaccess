@@ -15,6 +15,9 @@ RewriteRule ^ /%1 [R=301,L]
 
 RewriteRule ^index$ / [R=301,L]
 
+# Sitemap dinamis (generated dari data event)
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
 # URL bersih -> file php
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}.php -f

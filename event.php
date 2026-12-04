@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/data.php';
 require_once __DIR__ . '/lib/ui.php';
+require_once __DIR__ . '/lib/seo.php';
 
 // Ambil event berdasarkan slug dari URL.
 $slug = isset($_GET['slug']) && is_string($_GET['slug']) ? $_GET['slug'] : '';
@@ -63,6 +64,17 @@ $theme = theme_style($event);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($event['full_title']) ?> | <?= e($event['organizer_short']) ?></title>
   <meta name="description" content="<?= e($event['description']) ?>">
+  <?php
+  seo_meta([
+      'title' => $event['full_title'],
+      'description' => $event['description'],
+      'path' => 'event?slug=' . rawurlencode($slug),
+      'image' => (string) ($event['flyer_image'] ?? 'assets/flyer.jpeg'),
+      'type' => 'article',
+  ]);
+  seo_json_ld(seo_site_schema());
+  seo_json_ld(seo_event_schema($event));
+  ?>
   <link rel="stylesheet" href="assets/event.css">
   <script src="assets/app.js" defer></script>
 </head>

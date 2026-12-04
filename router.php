@@ -17,6 +17,8 @@ if (preg_match('#^(config|db|router)(\.php)?$#i', $path) || strpos($path, 'lib/'
 
 if ($path === '') {
     $path = 'index.php';
+} elseif ($path === 'sitemap.xml') {
+    $path = 'sitemap.php';
 } elseif (strpos($path, '.') === false) {
     $candidate = __DIR__ . '/' . $path . '.php';
     if (is_file($candidate)) {

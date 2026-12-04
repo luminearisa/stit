@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /config.php
+Disallow: /db.php
+Disallow: /lib/
+
+Sitemap: https://alwafi.ac.id/sitemap.xml

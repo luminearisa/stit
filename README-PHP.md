@@ -121,3 +121,5 @@ Peserta isi form
 - Retensi otomatis: HANYA event yang sudah berlangsung (selesai) dan lewat 10 hari setelahnya yang dihapus dari index, halaman event, dan seluruh panel admin, beserta flyer, template sertifikat, pendaftar, dan saran terkait.
 
 - Setelah pendaftaran berhasil, popup grup WhatsApp memuat tombol Konfirmasi Pembayaran; bukti pembayaran yang diunggah tersimpan di assets/payment-proofs/ dan tampil sebagai thumbnail di dashboard admin.
+
+- SEO aktif: canonical https://alwafi.ac.id/, meta robots, Open Graph, Twitter Card, JSON-LD (WebSite/Organization/Event/ItemList), robots.txt, dan sitemap.xml dinamis dari daftar event.

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/data.php';
 require_once __DIR__ . '/lib/ui.php';
+require_once __DIR__ . '/lib/seo.php';
 
 $theme = theme_style($event);
 ?>
@@ -13,6 +14,15 @@ $theme = theme_style($event);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E-Sertifikat — <?= e($event['full_title']) ?></title>
   <meta name="description" content="Cek status pendaftaran dan unduh e-sertifikat pelatihan Anda.">
+  <?php
+  seo_meta([
+      'title' => 'E-Sertifikat — ' . $event['full_title'],
+      'description' => 'Cek status pendaftaran dan unduh e-sertifikat pelatihan Anda.',
+      'path' => 'sertifikat',
+      'image' => 'assets/stit-icon.png',
+  ]);
+  seo_json_ld(seo_site_schema());
+  ?>
   <link rel="stylesheet" href="assets/event.css">
   <script src="assets/app.js" defer></script>
   <script>
