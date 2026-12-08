@@ -338,6 +338,24 @@ body {
   .proof-thumb img { width: 46px; height: 46px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; }
   .proof-thumb img:hover { border-color: var(--gold-500); }
 
+  /* ---------- Modal kirim invoice (admin) ---------- */
+  .invoice-modal { position: fixed; inset: 0; z-index: 1002; display: grid; place-items: center; padding: 1.25rem; }
+  .invoice-modal[hidden] { display: none; }
+  .invoice-modal__backdrop { position: absolute; inset: 0; background: rgba(8, 24, 46, .68); }
+  .invoice-modal__card { position: relative; width: min(100%, 480px); max-height: 90vh; overflow-y: auto; display: grid; gap: 1rem; padding: 2rem 1.6rem 1.6rem; background: var(--white); border-radius: var(--radius-md); box-shadow: 0 24px 70px rgba(8, 24, 46, .32); }
+  .invoice-modal__close { position: absolute; top: .6rem; right: .8rem; border: 0; background: none; color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+  .invoice-modal h3 { margin: 0; font-family: var(--font-heading); color: var(--navy-900); font-size: 1.25rem; }
+  .invoice-modal__recipient { padding: .75rem 1rem; background: var(--cream); border: 1px dashed var(--gold-500); border-radius: var(--radius-sm); }
+  .invoice-modal__recipient strong { display: block; color: var(--navy-900); font-size: .88rem; }
+  .invoice-modal__recipient span { display: block; margin-top: .15rem; color: var(--muted); font-size: .78rem; word-break: break-all; }
+  .invoice-modal .form-field { display: grid; gap: .35rem; }
+  .invoice-modal .form-field[hidden] { display: none; }
+  .invoice-modal .form-field span { font-weight: 700; color: var(--navy-900); font-size: .82rem; }
+  .invoice-modal .form-field em { font-weight: 400; color: var(--muted); font-style: normal; }
+  .invoice-modal input[type="file"] { width: 100%; padding: .6rem; border: 1px dashed var(--border); border-radius: var(--radius-sm); font: inherit; font-size: .82rem; background: var(--white); }
+  .invoice-modal .form-error, .invoice-modal .admin-notice { margin: 0; }
+  .invoice-modal button:disabled { opacity: .6; cursor: wait; }
+
   /* ---------- FAQ ---------- */
   .faq-grid { display: grid; gap: 3rem; align-items: start; }
   .faq-intro .btn { margin-top: 1.5rem; }
@@ -374,6 +392,11 @@ body {
   .btn--danger:hover { background: rgba(185,28,28,.1); color: #991b1b; }
   .admin-delete { padding: .35rem .7rem; border: 1px solid rgba(185,28,28,.35); border-radius: 8px; background: transparent; color: #b91c1c; font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; }
   .admin-delete:hover { background: rgba(185,28,28,.1); }
+  .admin-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .admin-invoice { padding: .35rem .7rem; border: 1px solid rgba(197,160,89,.6); border-radius: 8px; background: rgba(197,160,89,.12); color: var(--navy-900); font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .admin-invoice:hover { background: rgba(197,160,89,.25); }
+  .invoice-link { color: #1d4ed8; font-size: .78rem; font-weight: 700; text-decoration: underline; }
+  .invoice-link:hover { color: #0b2545; }
 
   .site-header__back { display: inline-flex; align-items: center; gap: .5rem; margin-right: auto; color: var(--white); text-decoration: none; font-size: .85rem; font-weight: 700; }
   .site-header__back svg { width: 18px; height: 18px; color: var(--gold-300); }

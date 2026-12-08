@@ -123,3 +123,18 @@ Peserta isi form
 - Setelah pendaftaran berhasil, popup grup WhatsApp memuat tombol Konfirmasi Pembayaran; bukti pembayaran yang diunggah tersimpan di assets/payment-proofs/ dan tampil sebagai thumbnail di dashboard admin.
 
 - SEO aktif: canonical https://alwafi.ac.id/, meta robots, Open Graph, Twitter Card, JSON-LD (WebSite/Organization/Event/ItemList), robots.txt, dan sitemap.xml dinamis dari daftar event.
+
+## Kirim Invoice ke Peserta
+
+- Di tabel Pendaftar panel admin, setiap baris memiliki tombol **Kirim Invoice** (berubah jadi **Kirim Ulang** setelah invoice pernah dikirim).
+- Klik tombol → pilih file invoice (PDF/JPG/PNG/WebP, maks. 10 MB sesuai `upload_max_filesize` PHP) → isi subjek/catatan opsional → klik **Upload & Kirim Invoice**.
+- File tersimpan di `assets/invoices/` (akses langsung diblokir `.htaccess`/`router.php`), tautannya tercatat di kolom `invoice_file`, dan email dikirim ke alamat `email` milik peserta tersebut dengan invoice sebagai lampiran.
+- Admin mengunduh invoice lewat `api/invoice-file?id=...` yang hanya bisa diakses setelah login. File ikut dihapus saat pendaftar dihapus atau data dikosongkan.
+- Status pengiriman (`invoice_sent_at`) tampil di kolom Invoice. Jika email gagal, file tetap tersimpan dan admin bisa mencoba **Kirim Ulang** atau **Ganti File Invoice** setelah memperbaiki konfigurasi.
+- Aksi invoice dilindungi token CSRF per sesi; cookie sesi memakai `httponly` dan `SameSite=Lax`.
+- Konfigurasi email ada di `config.php` (key `mail`). **Setelah deploy, salin/blok `mail` dari `config.example.php` ke `config.php` dan isi datanya sendiri** — `config.php` tidak ikut ter-commit:
+  - `driver: 'mail'` — memakai `mail()` PHP (default hosting bersama).
+  - `driver: 'smtp'` — kirim langsung via SMTP. Isi `smtp_host`, `smtp_port`, `smtp_user`, `smtp_pass`, dan `smtp_encryption` (`tls`, `ssl`, atau `none`).
+  - `tls` mewajibkan STARTTLS dan verifikasi sertifikat; kredensial tidak dikirim bila STARTTLS tidak tersedia. `none` mengirim plaintext — hanya pakai di jaringan terpercaya.
+  - `from` / `from_name` harus diisi dengan alamat email panitia yang valid; nilai placeholder seperti `example.com` akan ditolak.
+- Kolom `invoice_file`, `invoice_name`, dan `invoice_sent_at` ditambahkan otomatis ke tabel `registrations` saat halaman/API pertama diakses (mendukung SQLite dan MySQL).

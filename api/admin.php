@@ -5,7 +5,13 @@ require_once __DIR__ . '/../lib/registrations.php';
 require_once __DIR__ . '/../lib/events-store.php';
 require_once __DIR__ . '/../lib/feedback.php';
 require_once __DIR__ . '/../lib/certificates.php';
+require_once __DIR__ . '/../lib/mailer.php';
 
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+]);
 session_start();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -35,7 +41,10 @@ if ($action === 'login') {
 
     session_regenerate_id(true);
     $_SESSION['admin_logged_in'] = true;
-    json_response(['ok' => true, 'message' => 'Login berhasil.']);
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    json_response(['ok' => true, 'csrf_token' => $_SESSION['csrf_token'], 'message' => 'Login berhasil.']);
 }
 
 if ($action === 'logout') {
@@ -46,6 +55,139 @@ if ($action === 'logout') {
 
 if (empty($_SESSION['admin_logged_in'])) {
     json_response(['ok' => false, 'error' => 'Unauthorized'], 401);
+}
+
+/* ---------- Invoice peserta ---------- */
+
+if ($action === 'invoice_send' || $action === 'invoice_resend') {
+    $csrf = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? $_POST['csrf_token'] : '';
+    $sessionToken = (string) ($_SESSION['csrf_token'] ?? '');
+    if ($sessionToken === '' || !hash_equals($sessionToken, $csrf)) {
+        json_response(['ok' => false, 'error' => 'Token keamanan tidak valid. Muat ulang halaman admin.'], 403);
+    }
+
+    $id = isset($_POST['id']) && is_string($_POST['id']) ? trim($_POST['id']) : '';
+    $record = $id !== '' ? find_by_id($id) : null;
+    if (!$record) {
+        json_response(['ok' => false, 'error' => 'Data pendaftar tidak ditemukan.'], 404);
+    }
+
+    $email = trim((string) ($record['email'] ?? ''));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        json_response(['ok' => false, 'error' => 'Email peserta tidak valid, tidak bisa mengirim invoice.'], 400);
+    }
+
+    $types = [
+        'application/pdf' => 'pdf',
+        'image/jpeg'      => 'jpg',
+        'image/png'       => 'png',
+        'image/webp'      => 'webp',
+    ];
+    $relative = '';
+    $filePath = '';
+    $fileName = '';
+    $mimeType = '';
+    $isNewUpload = $action === 'invoice_send';
+
+    if ($action === 'invoice_resend') {
+        $relative = (string) ($record['invoice_file'] ?? '');
+        $candidate = invoice_file_path($relative);
+        if (!$candidate) {
+            json_response(['ok' => false, 'error' => 'File invoice tidak ditemukan di server.'], 404);
+        }
+        $mimeType = invoice_detect_mime($candidate);
+        if (!isset($types[$mimeType])) {
+            json_response(['ok' => false, 'error' => 'Format invoice tidak didukung (PDF/JPG/PNG/WebP).'], 400);
+        }
+        $filePath = $candidate;
+        $fileName = (string) ($record['invoice_name'] ?? basename($candidate));
+    } else {
+        if (!isset($_FILES['invoice'])) {
+            $tooLarge = isset($_SERVER['CONTENT_LENGTH'])
+                && (int) $_SERVER['CONTENT_LENGTH'] > (int) ini_get('post_max_size') * 1024 * 1024;
+            json_response([
+                'ok' => false,
+                'error' => $tooLarge
+                    ? 'Ukuran unggahan melebihi batas post_max_size PHP. Hubungi admin server.'
+                    : 'Pilih file invoice terlebih dahulu.',
+            ], 400);
+        }
+        $errors = [
+            UPLOAD_ERR_INI_SIZE => 'Ukuran invoice melebihi batas upload_max_filesize PHP.',
+            UPLOAD_ERR_FORM_SIZE => 'Ukuran invoice terlalu besar.',
+            UPLOAD_ERR_PARTIAL => 'Upload invoice tidak lengkap. Coba lagi.',
+            UPLOAD_ERR_NO_FILE => 'Pilih file invoice terlebih dahulu.',
+            UPLOAD_ERR_NO_TMP_DIR => 'Folder temporary PHP tidak tersedia.',
+            UPLOAD_ERR_CANT_WRITE => 'Gagal menulis file invoice ke server.',
+            UPLOAD_ERR_EXTENSION => 'Upload diblokir oleh ekstensi PHP.',
+        ];
+        if ($_FILES['invoice']['error'] !== UPLOAD_ERR_OK) {
+            $code = (int) $_FILES['invoice']['error'];
+            json_response([
+                'ok' => false,
+                'error' => $errors[$code] ?? 'Gagal mengupload invoice (kode error ' . $code . ').',
+            ], 400);
+        }
+        $file = $_FILES['invoice'];
+        if ($file['size'] > 10 * 1024 * 1024) {
+            json_response(['ok' => false, 'error' => 'Ukuran invoice maksimal 10 MB.'], 400);
+        }
+        $mimeType = invoice_detect_mime((string) $file['tmp_name']);
+        if (!isset($types[$mimeType])) {
+            json_response(['ok' => false, 'error' => 'Format invoice harus PDF, JPG, PNG, atau WebP.'], 400);
+        }
+
+        $dir = __DIR__ . '/../assets/invoices';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $safeId = preg_replace('/[^a-zA-Z0-9-]/', '', $id) ?: 'invoice';
+        $filename = $safeId . '-' . substr(bin2hex(random_bytes(4)), 0, 8) . '.' . $types[$mimeType];
+        if (!move_uploaded_file((string) $file['tmp_name'], $dir . '/' . $filename)) {
+            json_response(['ok' => false, 'error' => 'Gagal menyimpan file invoice.'], 500);
+        }
+
+        $relative = 'assets/invoices/' . $filename;
+        $filePath = $dir . '/' . $filename;
+        $fileName = (string) ($file['name'] ?? $filename);
+
+        $stmt = db()->prepare('UPDATE registrations SET invoice_file = ?, invoice_name = ?, invoice_sent_at = NULL WHERE id = ?');
+        $stmt->execute([$relative, $fileName, $id]);
+    }
+
+    $subjectInput = isset($_POST['subject']) && is_string($_POST['subject']) ? trim($_POST['subject']) : '';
+    $note = isset($_POST['note']) && is_string($_POST['note']) ? trim($_POST['note']) : '';
+    $subjectInput = function_exists('mb_substr') ? mb_substr($subjectInput, 0, 150) : substr($subjectInput, 0, 150);
+    $note = function_exists('mb_substr') ? mb_substr($note, 0, 500) : substr($note, 0, 500);
+    $eventTitle = '';
+    $slug = (string) ($record['source'] ?? '');
+    if ($slug !== '') {
+        $event = get_event($slug) ?? get_stored_event($slug);
+        $eventTitle = (string) ($event['title'] ?? '');
+    }
+    $subject = $subjectInput !== ''
+        ? $subjectInput
+        : 'Invoice Pendaftaran' . ($eventTitle !== '' ? ' - ' . $eventTitle : '');
+    $body = invoice_email_body((string) $record['name'], $eventTitle, $note, $fileName);
+
+    $result = send_invoice_email($email, (string) $record['name'], $subject, $body, $filePath, $fileName, $mimeType);
+    $sentAt = $result['ok'] ? date('Y-m-d H:i:s') : null;
+    if ($result['ok']) {
+        $update = db()->prepare('UPDATE registrations SET invoice_sent_at = ? WHERE id = ?');
+        $update->execute([$sentAt, $id]);
+    }
+
+    json_response([
+        'ok' => true,
+        'mail_ok' => $result['ok'],
+        'url' => 'api/invoice-file?id=' . rawurlencode($id),
+        'email' => $email,
+        'sent_at' => $sentAt,
+        'replaced' => $isNewUpload,
+        'message' => $result['ok']
+            ? 'Invoice berhasil diserahkan ke server email untuk dikirim ke ' . $email . '.'
+            : 'Invoice tersimpan, tetapi email gagal dikirim: ' . $result['error'],
+    ]);
 }
 
 if ($action === 'list') {
@@ -71,6 +213,13 @@ if ($action === 'status') {
 
 if ($action === 'delete') {
     $id = isset($input['id']) && is_string($input['id']) ? $input['id'] : '';
+    $record = $id !== '' ? find_by_id($id) : null;
+    if ($record && !empty($record['invoice_file'])) {
+        $path = invoice_file_path((string) $record['invoice_file']);
+        if ($path) {
+            @unlink($path);
+        }
+    }
     if ($id === '' || !delete_registration($id)) {
         json_response(['ok' => false, 'error' => 'Pendaftar tidak ditemukan.'], 404);
     }
@@ -78,6 +227,14 @@ if ($action === 'delete') {
 }
 
 if ($action === 'clear') {
+    foreach (list_registrations() as $record) {
+        if (!empty($record['invoice_file'])) {
+            $path = invoice_file_path((string) $record['invoice_file']);
+            if ($path) {
+                @unlink($path);
+            }
+        }
+    }
     $deleted = clear_registrations();
     json_response([
         'ok' => true,

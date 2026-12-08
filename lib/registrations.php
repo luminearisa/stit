@@ -207,5 +207,9 @@ function to_frontend_row(array $row): array
     foreach ($registration_fields as $field) {
         $out[$field['key']] = $row[$field['db']] ?? '';
     }
+    // Invoice hanya bisa diunduh admin; jangan ekspos path fisik ke browser.
+    $out['invoice_url'] = !empty($row['invoice_file'])
+        ? 'api/invoice-file?id=' . rawurlencode((string) $row['id'])
+        : '';
     return $out;
 }

@@ -552,6 +552,19 @@ function downloadBlob(blob, filename) {
   const eventFilter = document.getElementById('reg-event-filter');
   const errorEl = document.getElementById('admin-error');
   const statusLabels = window.ADMIN_STATUS_LABELS || {};
+  const invoiceModal = document.getElementById('invoice-modal');
+  const invoiceForm = document.getElementById('invoice-form');
+  const invoiceIdInput = document.getElementById('invoice-id');
+  const invoiceActionInput = document.getElementById('invoice-action');
+  const invoiceFileInput = document.getElementById('invoice-file');
+  const invoiceFileField = document.getElementById('invoice-file-field');
+  const invoiceChangeFileBtn = document.getElementById('invoice-change-file');
+  const invoiceSubjectInput = document.getElementById('invoice-subject');
+  const invoiceNoteInput = document.getElementById('invoice-note');
+  const invoiceRecipient = document.getElementById('invoice-recipient');
+  const invoiceSubmit = document.getElementById('invoice-submit');
+  const invoiceError = document.getElementById('invoice-error');
+  const invoiceSuccess = document.getElementById('invoice-success');
   let records = [];
 
   loginForm.addEventListener('submit', async (event) => {
@@ -569,6 +582,7 @@ function downloadBlob(blob, filename) {
       });
       const data = await response.json();
       if (!data.ok) throw new Error(data.error || 'Login gagal.');
+      if (data.csrf_token) window.ADMIN_CSRF_TOKEN = data.csrf_token;
       passInput.value = '';
       loginError.hidden = true;
       await load();
@@ -592,6 +606,76 @@ function downloadBlob(blob, filename) {
   eventFilter?.addEventListener('change', render);
   document.getElementById('admin-refresh')?.addEventListener('click', load);
   document.getElementById('admin-export')?.addEventListener('click', exportCsv);
+
+  invoiceChangeFileBtn?.addEventListener('click', () => {
+    invoiceActionInput.value = 'invoice_send';
+    invoiceFileField.hidden = false;
+    invoiceFileInput.required = true;
+    invoiceChangeFileBtn.hidden = true;
+    invoiceSubmit.textContent = 'Upload & Kirim Invoice';
+    invoiceError.hidden = true;
+    invoiceSuccess.hidden = true;
+  });
+
+  invoiceModal?.querySelectorAll('[data-invoice-close]').forEach((button) => {
+    button.addEventListener('click', () => { invoiceModal.hidden = true; });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && invoiceModal && !invoiceModal.hidden) invoiceModal.hidden = true;
+  });
+
+  invoiceForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    invoiceError.hidden = true;
+    invoiceSuccess.hidden = true;
+
+    const isResend = invoiceActionInput.value === 'invoice_resend';
+    if (!isResend && !invoiceFileInput.files?.length) {
+      invoiceError.textContent = 'Pilih file invoice terlebih dahulu.';
+      invoiceError.hidden = false;
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('action', invoiceActionInput.value);
+    formData.append('id', invoiceIdInput.value);
+    formData.append('csrf_token', window.ADMIN_CSRF_TOKEN || '');
+    formData.append('subject', invoiceSubjectInput.value.trim());
+    formData.append('note', invoiceNoteInput.value.trim());
+    if (!isResend) formData.append('invoice', invoiceFileInput.files[0]);
+
+    invoiceSubmit.disabled = true;
+    invoiceSubmit.textContent = 'Mengirim...';
+    try {
+      const response = await fetch('api/admin', { method: 'POST', body: formData });
+      const result = await response.json();
+      if (!result.ok) throw new Error(result.error || 'Gagal mengirim invoice.');
+      await load();
+      if (result.replaced) {
+        // Setelah upload sukses, percobaan berikutnya cukup kirim ulang file yang tersimpan.
+        invoiceActionInput.value = 'invoice_resend';
+        invoiceFileField.hidden = true;
+        invoiceFileInput.required = false;
+        invoiceChangeFileBtn.hidden = false;
+      }
+      if (result.mail_ok) {
+        invoiceSuccess.textContent = result.message;
+        invoiceSuccess.hidden = false;
+      } else {
+        invoiceError.textContent = result.message + ' Periksa konfigurasi email di config.php, lalu coba Kirim Ulang.';
+        invoiceError.hidden = false;
+      }
+      invoiceFileInput.value = '';
+    } catch (err) {
+      invoiceError.textContent = err.message;
+      invoiceError.hidden = false;
+    } finally {
+      invoiceSubmit.disabled = false;
+      invoiceSubmit.textContent = invoiceActionInput.value === 'invoice_resend'
+        ? 'Kirim Ulang Invoice'
+        : 'Upload & Kirim Invoice';
+    }
+  });
 
   document.getElementById('admin-clear')?.addEventListener('click', async () => {
     if (!window.confirm('Hapus SEMUA data pendaftar? Tindakan ini tidak bisa dibatalkan.')) return;
@@ -646,8 +730,9 @@ function downloadBlob(blob, filename) {
     return records.filter((row) => {
       if (slug && row.source !== slug) return false;
       if (!q) return true;
-      return Object.values(row)
-        .some((value) => String(value ?? '').toLowerCase().includes(q));
+      return Object.entries(row)
+        .filter(([key]) => key !== 'invoice_url') // URL unduhan bukan data yang dicari pengguna.
+        .some(([, value]) => String(value ?? '').toLowerCase().includes(q));
     });
   }
 
@@ -671,13 +756,42 @@ function downloadBlob(blob, filename) {
         <td>${row.payment_proof
           ? `<a class="proof-thumb" href="${escapeHtml(row.payment_proof)}" target="_blank" rel="noopener noreferrer" title="Lihat bukti pembayaran"><img src="${escapeHtml(row.payment_proof)}" alt="Bukti pembayaran ${escapeHtml(row.name)}"></a>`
           : '<small class="admin-id">Belum ada</small>'}</td>
+        <td>${row.invoice_file
+          ? `<a class="invoice-link" href="${escapeHtml(row.invoice_url || '#')}" title="Unduh invoice">Lihat Invoice</a><small>${row.invoice_sent_at ? 'Terkirim · ' + escapeHtml(row.invoice_sent_at) : 'Belum terkirim'}</small>`
+          : '<small class="admin-id">Belum ada</small>'}</td>
         <td><select class="status-select status-select--${escapeHtml(row.status)}" data-id="${escapeHtml(row.id)}">
           ${['pending', 'lunas', 'terkonfirmasi'].map((s) =>
             `<option value="${s}"${s === row.status ? ' selected' : ''}>${escapeHtml(statusLabels[s] || s)}</option>`
           ).join('')}
         </select></td>
-        <td><button class="admin-delete" type="button" data-delete="${escapeHtml(row.id)}" aria-label="Hapus pendaftar">Hapus</button></td>
-      </tr>`).join('') || `<tr><td colspan="7" class="admin-empty">Belum ada pendaftar yang cocok.</td></tr>`;
+        <td class="admin-actions">
+          <button class="admin-invoice" type="button" data-invoice-id="${escapeHtml(row.id)}" data-invoice-name="${escapeHtml(row.name)}" data-invoice-email="${escapeHtml(row.email)}" data-invoice-file="${row.invoice_file ? '1' : ''}" data-invoice-sent="${escapeHtml(row.invoice_sent_at || '')}">${row.invoice_file ? 'Kirim Ulang' : 'Kirim Invoice'}</button>
+          <button class="admin-delete" type="button" data-delete="${escapeHtml(row.id)}" aria-label="Hapus pendaftar">Hapus</button>
+        </td>
+      </tr>`).join('') || `<tr><td colspan="8" class="admin-empty">Belum ada pendaftar yang cocok.</td></tr>`;
+
+    tbody.querySelectorAll('[data-invoice-id]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const dataset = button.dataset;
+        invoiceIdInput.value = dataset.invoiceId;
+        invoiceActionInput.value = dataset.invoiceFile ? 'invoice_resend' : 'invoice_send';
+        invoiceRecipient.innerHTML = `<strong>${escapeHtml(dataset.invoiceName)}</strong><span>${escapeHtml(dataset.invoiceEmail)}</span>`;
+        invoiceFileField.hidden = Boolean(dataset.invoiceFile);
+        invoiceFileInput.required = !dataset.invoiceFile;
+        invoiceChangeFileBtn.hidden = !dataset.invoiceFile;
+        invoiceFileInput.value = '';
+        invoiceSubjectInput.value = '';
+        invoiceNoteInput.value = '';
+        invoiceSubmit.textContent = dataset.invoiceFile ? 'Kirim Ulang Invoice' : 'Upload & Kirim Invoice';
+        invoiceError.hidden = true;
+        invoiceSuccess.hidden = true;
+        if (dataset.invoiceSent) {
+          invoiceSuccess.textContent = 'Invoice terakhir dikirim: ' + dataset.invoiceSent;
+          invoiceSuccess.hidden = false;
+        }
+        invoiceModal.hidden = false;
+      });
+    });
 
     tbody.querySelectorAll('[data-delete]').forEach((button) => {
       button.addEventListener('click', async () => {

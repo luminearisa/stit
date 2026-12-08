@@ -24,4 +24,19 @@ return [
 
     // Path dasar aplikasi di server (subfolder tempat file ini di-upload).
     'base_path' => '',
+
+    // Pengiriman email invoice dari panel admin.
+    // 'mail' → pakai mail() PHP. 'smtp' → kirim lewat SMTP (isi kredensial di bawah).
+    'mail' => [
+        'driver'          => 'mail',
+        'from'            => 'panitia@alwafi.ac.id',
+        'from_name'       => 'Panitia STIT Al Wafi',
+        'reply_to'        => '',
+        'smtp_host'       => 'smtp.example.com',
+        'smtp_port'       => 587,
+        'smtp_user'       => 'panitia@alwafi.ac.id',
+        'smtp_pass'       => 'ganti-password-email',
+        'smtp_encryption' => 'tls', // tls (wajib STARTTLS) | ssl | none (plaintext)
+        'smtp_timeout'    => 15,
+    ],
 ];

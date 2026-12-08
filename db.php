@@ -87,6 +87,7 @@ function ensure_schema(): void
         ");
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_feedback_event ON feedback(event_slug)');
         ensure_registration_proof_column();
+        ensure_invoice_columns();
         return;
     }
 
@@ -124,6 +125,7 @@ function ensure_schema(): void
     ");
 
     ensure_registration_proof_column();
+    ensure_invoice_columns();
 }
 
 /** Tambahkan kolom bukti pembayaran bila database sudah ada dari versi lama. */
@@ -151,5 +153,45 @@ function ensure_registration_proof_column(): void
         }
     } catch (Throwable $e) {
         error_log('Migrasi kolom payment_proof gagal: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Kolom untuk invoice yang diunggah admin dan dikirim ke email peserta.
+ * Bersifat idempoten agar aman dijalankan setiap halaman/API diakses.
+ */
+function ensure_invoice_columns(): void
+{
+    $pdo = db();
+    $columns = [
+        'invoice_file'     => "TEXT NULL",
+        'invoice_name'     => "TEXT NULL",
+        'invoice_sent_at'  => "TEXT NULL",
+    ];
+
+    try {
+        if (db_driver() === 'sqlite') {
+            $names = array_column($pdo->query('PRAGMA table_info(registrations)')->fetchAll(), 'name');
+            foreach ($columns as $column => $definition) {
+                if (!in_array($column, $names, true)) {
+                    $pdo->exec('ALTER TABLE registrations ADD COLUMN ' . $column . ' ' . $definition);
+                }
+            }
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations'
+               AND COLUMN_NAME = ?"
+        );
+        foreach ($columns as $column => $definition) {
+            $stmt->execute([$column]);
+            if ((int) $stmt->fetchColumn() === 0) {
+                $pdo->exec('ALTER TABLE registrations ADD COLUMN ' . $column . ' ' . $definition);
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('Migrasi kolom invoice gagal: ' . $e->getMessage());
     }
 }
