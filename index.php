@@ -54,6 +54,7 @@ foreach ($events as $item) {
       <nav class="site-header__desktop" aria-label="Navigasi utama">
         <ul class="nav" role="list">
           <li><a class="nav__link nav__link--active" href="/">Event</a></li>
+          <li><a class="nav__link" href="presensi">Presensi</a></li>
           <li><a class="nav__link" href="sertifikat">E-Sertifikat</a></li>
           <li><a class="nav__link" href="#kontak">Kontak</a></li>
         </ul>
@@ -67,6 +68,7 @@ foreach ($events as $item) {
       <div class="container">
         <ul class="nav nav--mobile" role="list">
           <li><a class="nav__link" href="/">Event</a></li>
+          <li><a class="nav__link" href="presensi">Presensi</a></li>
           <li><a class="nav__link" href="sertifikat">E-Sertifikat</a></li>
           <li><a class="nav__link" href="#kontak">Kontak</a></li>
         </ul>
@@ -158,6 +160,7 @@ foreach ($events as $item) {
       </div>
       <p class="site-footer__copy"><?= e(site_credit()) ?></p>
       <div class="site-footer__links">
+        <a href="presensi"><?= icon('clipboard-check') ?> Presensi</a>
         <a href="sertifikat"><?= icon('check') ?> E-Sertifikat</a>
       </div>
     </div>
