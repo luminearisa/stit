@@ -98,7 +98,7 @@ Di File Manager: klik kanan folder → **Change Permissions** → 755 (centang *
 ## 6. Akses
 
 - Landing page: `https://alwafi.ac.id/`
-- Daftar event: `https://alwafi.ac.id/organizer/` (menu **Event** di navbar mengarah ke sini; URL lama `/event/` dialihkan otomatis)
+- Daftar event: `https://alwafi.ac.id/organizer/`
 - E-Sertifikat: `https://alwafi.ac.id/organizer/sertifikat`
 - Admin: `https://alwafi.ac.id/organizer/admin`
 
