@@ -5,21 +5,23 @@ RewriteEngine On
 # Blokir file sensitif & folder internal
 RewriteRule ^(config|db|router)(\.php)?$ - [F,L,NC]
 RewriteRule ^lib/ - [F,L,NC]
+RewriteRule ^data/ - [F,L,NC]
 RewriteRule ^assets/invoices/ - [F,L,NC]
 <FilesMatch "^(config|db)\.php$">
     Require all denied
 </FilesMatch>
 
-# Kalau ada yang membuka URL dengan .php, arahkan ke URL bersih
-RewriteCond %{THE_REQUEST} \s/+([^\s?]+)\.php[\s?] [NC]
-RewriteRule ^ /%1 [R=301,L]
+# Kalau ada yang membuka URL dengan .php, arahkan ke URL bersih.
+# Substitusi relatif agar tetap benar saat aplikasi di subfolder (/organizer).
+RewriteCond %{THE_REQUEST} \s/+[^\s?]+\.php[\s?] [NC]
+RewriteRule ^([^/]+)\.php$ $1 [R=301,L,NC]
 
-RewriteRule ^index$ / [R=301,L]
+RewriteRule ^index$ ./ [R=301,L]
 
 # Sitemap dinamis (generated dari data event)
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 
-# URL bersih -> file php
+# URL bersih -> file php (substitusi relatif, aman di subfolder)
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}.php -f
-RewriteRule ^(.+?)/?$ /$1.php [L]
+RewriteRule ^(.+?)/?$ $1.php [L]

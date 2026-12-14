@@ -1,6 +1,19 @@
 'use strict';
 
 /* =========================================================
+   Base path aplikasi (diisi PHP, mis. "/organizer")
+   ========================================================= */
+window.APP_BASE_PATH = String(window.APP_BASE_PATH || '').replace(/\/+$/, '');
+
+function appUrl(path) {
+  const value = String(path ?? '');
+  if (!value || /^(?:[a-z]+:)?\/\//i.test(value) || value.startsWith('data:') || value.startsWith('blob:')) {
+    return value;
+  }
+  return window.APP_BASE_PATH + '/' + value.replace(/^\/+/, '');
+}
+
+/* =========================================================
    Header navigasi & menu mobile
    ========================================================= */
 (function initHeader() {
@@ -125,7 +138,7 @@
     proofSubmit.disabled = true;
     proofSubmit.textContent = 'Mengunggah...';
     try {
-      const response = await fetch('api/payment-proof', { method: 'POST', body: data });
+      const response = await fetch(appUrl('api/payment-proof'), { method: 'POST', body: data });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || 'Upload bukti gagal.');
       proofSuccess.hidden = false;
@@ -156,7 +169,7 @@
     submitBtn.textContent = 'Mengirim pendaftaran...';
 
     try {
-      const response = await fetch('api/register', {
+      const response = await fetch(appUrl('api/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -204,7 +217,7 @@
       const image = new Image();
       image.onload = () => resolve(image);
       image.onerror = () => reject(new Error('Gagal memuat template sertifikat.'));
-      image.src = src;
+      image.src = appUrl(src);
     });
   }
 
@@ -288,7 +301,7 @@
     button.textContent = 'Mencari data...';
 
     try {
-      const response = await fetch('api/certificate', {
+      const response = await fetch(appUrl('api/certificate'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -379,7 +392,7 @@ function downloadBlob(blob, filename) {
     button.textContent = 'Mengirim saran...';
 
     try {
-      const response = await fetch('/api/feedback', {
+      const response = await fetch(appUrl('api/feedback'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -438,7 +451,7 @@ function downloadBlob(blob, filename) {
   }
 
   async function api(payload) {
-    const response = await fetch('/api/admin', {
+    const response = await fetch(appUrl('api/admin'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -575,7 +588,7 @@ function downloadBlob(blob, filename) {
     if (!username || !password) return;
 
     try {
-      const response = await fetch('api/admin', {
+      const response = await fetch(appUrl('api/admin'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'login', username, password }),
@@ -647,7 +660,7 @@ function downloadBlob(blob, filename) {
     invoiceSubmit.disabled = true;
     invoiceSubmit.textContent = 'Mengirim...';
     try {
-      const response = await fetch('api/admin', { method: 'POST', body: formData });
+      const response = await fetch(appUrl('api/admin'), { method: 'POST', body: formData });
       const result = await response.json();
       if (!result.ok) throw new Error(result.error || 'Gagal mengirim invoice.');
       await load();
@@ -690,7 +703,7 @@ function downloadBlob(blob, filename) {
   });
 
   async function api(payload) {
-    const response = await fetch('api/admin', {
+    const response = await fetch(appUrl('api/admin'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -754,10 +767,10 @@ function downloadBlob(blob, filename) {
         <td><span>${escapeHtml(row.city)}</span><small>${escapeHtml(row.info_source)}</small></td>
         <td><small>${escapeHtml(row.created_at)}</small></td>
         <td>${row.payment_proof
-          ? `<a class="proof-thumb" href="${escapeHtml(row.payment_proof)}" target="_blank" rel="noopener noreferrer" title="Lihat bukti pembayaran"><img src="${escapeHtml(row.payment_proof)}" alt="Bukti pembayaran ${escapeHtml(row.name)}"></a>`
+          ? `<a class="proof-thumb" href="${escapeHtml(appUrl(row.payment_proof))}" target="_blank" rel="noopener noreferrer" title="Lihat bukti pembayaran"><img src="${escapeHtml(appUrl(row.payment_proof))}" alt="Bukti pembayaran ${escapeHtml(row.name)}"></a>`
           : '<small class="admin-id">Belum ada</small>'}</td>
         <td>${row.invoice_file
-          ? `<a class="invoice-link" href="${escapeHtml(row.invoice_url || '#')}" title="Unduh invoice">Lihat Invoice</a><small>${row.invoice_sent_at ? 'Terkirim · ' + escapeHtml(row.invoice_sent_at) : 'Belum terkirim'}</small>`
+          ? `<a class="invoice-link" href="${escapeHtml(row.invoice_url ? appUrl(row.invoice_url) : '#')}" title="Unduh invoice">Lihat Invoice</a><small>${row.invoice_sent_at ? 'Terkirim · ' + escapeHtml(row.invoice_sent_at) : 'Belum terkirim'}</small>`
           : '<small class="admin-id">Belum ada</small>'}</td>
         <td><select class="status-select status-select--${escapeHtml(row.status)}" data-id="${escapeHtml(row.id)}">
           ${['pending', 'lunas', 'terkonfirmasi'].map((s) =>

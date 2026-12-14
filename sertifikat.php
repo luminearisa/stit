@@ -23,8 +23,9 @@ $theme = theme_style($event);
   ]);
   seo_json_ld(seo_site_schema());
   ?>
-  <link rel="stylesheet" href="assets/event.css">
-  <script src="assets/app.js" defer></script>
+  <link rel="stylesheet" href="<?= e(app_url('assets/event.css')) ?>">
+  <script>window.APP_BASE_PATH = <?= json_encode(app_base(), JSON_UNESCAPED_SLASHES) ?>;</script>
+  <script src="<?= e(app_url('assets/app.js')) ?>" defer></script>
   <script>
     window.EVENT_DATA = <?= json_encode([
         'title_lines' => $event['title_lines'],
@@ -39,7 +40,7 @@ $theme = theme_style($event);
 <div class="event-page" style="<?= $theme ?>">
   <header class="site-header">
     <div class="container site-header__inner">
-      <a class="site-header__back" href="/"><?= icon('back') ?> Kembali ke halaman event</a>
+      <a class="site-header__back" href="<?= e(app_url('')) ?>"><?= icon('back') ?> Kembali ke halaman event</a>
       <span class="site-header__back-title">E-Sertifikat</span>
     </div>
   </header>

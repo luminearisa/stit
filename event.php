@@ -9,7 +9,7 @@ require_once __DIR__ . '/lib/seo.php';
 $slug = isset($_GET['slug']) && is_string($_GET['slug']) ? $_GET['slug'] : '';
 $detail = get_event($slug);
 if (!$detail) {
-    header('Location: /');
+    header('Location: ' . app_url(''));
     exit;
 }
 $event = array_merge($event, $detail);
@@ -43,7 +43,13 @@ $nav_links = array_values(array_filter(
     $nav_links,
     static fn($link) => !isset($navMap[$link['href']]) || !empty($sectionFlags[$navMap[$link['href']]])
 ));
-$nav_links = array_merge([['href' => '/', 'label' => 'Semua Event']], $nav_links);
+$nav_links = array_merge([['href' => '', 'label' => 'Semua Event']], $nav_links);
+$nav_links = array_map(static function (array $link): array {
+    if (!str_starts_with((string) $link['href'], '#')) {
+        $link['href'] = app_url((string) $link['href']);
+    }
+    return $link;
+}, $nav_links);
 
 function title_html(array $line): string
 {
@@ -75,8 +81,9 @@ $theme = theme_style($event);
   seo_json_ld(seo_site_schema());
   seo_json_ld(seo_event_schema($event));
   ?>
-  <link rel="stylesheet" href="assets/event.css">
-  <script src="assets/app.js" defer></script>
+  <link rel="stylesheet" href="<?= e(app_url('assets/event.css')) ?>">
+  <script>window.APP_BASE_PATH = <?= json_encode(app_base(), JSON_UNESCAPED_SLASHES) ?>;</script>
+  <script src="<?= e(app_url('assets/app.js')) ?>" defer></script>
 </head>
 <body>
 <div class="event-page" id="top" style="<?= $theme ?>">
@@ -84,8 +91,8 @@ $theme = theme_style($event);
   <!-- ============ HEADER ============ -->
   <header class="site-header" id="site-header">
     <div class="container site-header__inner">
-      <a class="brand" href="/" aria-label="STIT Al Wafi Bogor">
-        <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="assets/stit-icon.png" alt=""></span>
+      <a class="brand" href="<?= e(app_url('')) ?>" aria-label="STIT Al Wafi Bogor">
+        <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="<?= e(app_url('assets/stit-icon.png')) ?>" alt=""></span>
         <span class="brand__text">
           <strong class="brand__name">STIT AL WAFI</strong>
           <span class="brand__event">BOGOR</span>
@@ -98,7 +105,7 @@ $theme = theme_style($event);
           <?php endforeach; ?>
         </ul>
       </nav>
-      <a class="btn btn--gold nav__cta" href="sertifikat?event=<?= e($event['slug']) ?>">E-Sertifikat</a>
+      <a class="btn btn--gold nav__cta" href="<?= e(app_url('sertifikat?event=' . $event['slug'])) ?>">E-Sertifikat</a>
       <button type="button" class="site-header__toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Buka menu navigasi">
         <?= icon('chevron') ?>
       </button>
@@ -236,7 +243,7 @@ $theme = theme_style($event);
 
         <div class="payment-card">
           <?php if ($paymentIsBsi): ?>
-            <img class="payment-card__logo" src="assets/logo-bsi.png" alt="Logo Bank Syariah Indonesia">
+            <img class="payment-card__logo" src="<?= e(app_url('assets/logo-bsi.png')) ?>" alt="Logo Bank Syariah Indonesia">
           <?php else: ?>
             <div class="payment-card__icon"><?= icon('sparkles') ?></div>
           <?php endif; ?>
@@ -470,12 +477,12 @@ $theme = theme_style($event);
   <footer class="site-footer">
     <div class="container site-footer__inner">
       <div class="site-footer__brand">
-        <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="assets/stit-icon.png" alt=""></span>
+        <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="<?= e(app_url('assets/stit-icon.png')) ?>" alt=""></span>
         <div><strong>STIT AL WAFI</strong><p>BOGOR</p></div>
       </div>
       <p class="site-footer__copy"><?= e(site_credit()) ?></p>
       <div class="site-footer__links">
-        <a href="sertifikat?event=<?= e($event['slug']) ?>"><?= icon('check') ?> E-Sertifikat</a>
+        <a href="<?= e(app_url('sertifikat?event=' . $event['slug'])) ?>"><?= icon('check') ?> E-Sertifikat</a>
       </div>
     </div>
   </footer>

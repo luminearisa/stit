@@ -48,7 +48,7 @@
   }
 
   async function api(payload) {
-    const response = await fetch('/api/admin', {
+    const response = await fetch(appUrl('api/admin'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -147,9 +147,10 @@
   function loadTemplateImage(src) {
     return new Promise((resolve, reject) => {
       const image = new Image();
+      image.dataset.source = src;
       image.onload = () => { templateImage = image; drawPreview(); resolve(image); };
       image.onerror = () => reject(new Error('Gagal memuat gambar template.'));
-      image.src = src;
+      image.src = appUrl(src);
     });
   }
 
@@ -219,7 +220,7 @@
     batchItems = [];
 
     try {
-      const image = templateImage && templateImage.src === config.image
+      const image = templateImage && templateImage.dataset.source === config.image
         ? templateImage
         : await loadTemplateImage(config.image);
 
@@ -349,7 +350,7 @@
       formData.append('action', 'certificate_upload');
       formData.append('slug', currentSlug());
       formData.append('certificate', file);
-      const response = await fetch('/api/admin', { method: 'POST', body: formData });
+      const response = await fetch(appUrl('api/admin'), { method: 'POST', body: formData });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || 'Gagal mengupload template.');
       showStatus('Template sertifikat berhasil di-upload.');

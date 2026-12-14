@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+if (!is_file(__DIR__ . '/config.php')) {
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('config.php belum dibuat. Salin config.example.php menjadi config.php lalu isi kredensial database & admin.');
+}
 require_once __DIR__ . '/config.php';
 
 /**

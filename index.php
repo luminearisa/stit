@@ -37,15 +37,16 @@ foreach ($events as $item) {
   seo_json_ld(seo_site_schema());
   seo_json_ld(seo_event_list_schema($events));
   ?>
-  <link rel="stylesheet" href="assets/event.css">
-  <script src="assets/app.js" defer></script>
+  <link rel="stylesheet" href="<?= e(app_url('assets/event.css')) ?>">
+  <script>window.APP_BASE_PATH = <?= json_encode(app_base(), JSON_UNESCAPED_SLASHES) ?>;</script>
+  <script src="<?= e(app_url('assets/app.js')) ?>" defer></script>
 </head>
 <body>
 <div class="event-page listing-page" style="<?= $theme ?>">
   <header class="site-header" id="site-header">
     <div class="container site-header__inner">
-      <a class="brand" href="/" aria-label="STIT Al Wafi Bogor">
-        <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="assets/stit-icon.png" alt=""></span>
+      <a class="brand" href="<?= e(app_url('')) ?>" aria-label="STIT Al Wafi Bogor">
+        <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="<?= e(app_url('assets/stit-icon.png')) ?>" alt=""></span>
         <span class="brand__text">
           <strong class="brand__name">STIT AL WAFI</strong>
           <span class="brand__event">BOGOR</span>
@@ -53,8 +54,8 @@ foreach ($events as $item) {
       </a>
       <nav class="site-header__desktop" aria-label="Navigasi utama">
         <ul class="nav" role="list">
-          <li><a class="nav__link nav__link--active" href="/">Event</a></li>
-          <li><a class="nav__link" href="sertifikat">E-Sertifikat</a></li>
+          <li><a class="nav__link nav__link--active" href="<?= e(app_url('')) ?>">Event</a></li>
+          <li><a class="nav__link" href="<?= e(app_url('sertifikat')) ?>">E-Sertifikat</a></li>
           <li><a class="nav__link" href="#kontak">Kontak</a></li>
         </ul>
       </nav>
@@ -66,8 +67,8 @@ foreach ($events as $item) {
     <div class="mobile-menu" id="mobile-menu" hidden>
       <div class="container">
         <ul class="nav nav--mobile" role="list">
-          <li><a class="nav__link" href="/">Event</a></li>
-          <li><a class="nav__link" href="sertifikat">E-Sertifikat</a></li>
+          <li><a class="nav__link" href="<?= e(app_url('')) ?>">Event</a></li>
+          <li><a class="nav__link" href="<?= e(app_url('sertifikat')) ?>">E-Sertifikat</a></li>
           <li><a class="nav__link" href="#kontak">Kontak</a></li>
         </ul>
       </div>
@@ -114,9 +115,9 @@ foreach ($events as $item) {
             <?php else: ?>
               <div class="event-grid">
                 <?php foreach ($items as $item): ?>
-                  <a class="event-card" href="event?slug=<?= e($item['slug']) ?>">
+                  <a class="event-card" href="<?= e(app_url('event?slug=' . $item['slug'])) ?>">
                     <div class="event-card__thumb">
-                      <img src="<?= e($item['flyer']) ?>" alt="Flyer <?= e($item['title']) ?>" loading="lazy">
+                      <img src="<?= e(app_url((string) $item['flyer'])) ?>" alt="Flyer <?= e($item['title']) ?>" loading="lazy">
                       <span class="event-card__badge event-card__badge--<?= event_status($item) ?>"><?= e(event_status_label(event_status($item))) ?></span>
                     </div>
                     <div class="event-card__body">
@@ -144,7 +145,7 @@ foreach ($events as $item) {
         </div>
         <div class="contact-band__actions">
           <a class="btn btn--gold" href="https://wa.me/<?= e($contact['whatsapp_digits']) ?>" target="_blank" rel="noopener noreferrer"><?= icon('whatsapp') ?> <?= e($contact['whatsapp']) ?></a>
-          <a class="btn btn--outline" href="sertifikat"><?= icon('check') ?> Cek E-Sertifikat</a>
+          <a class="btn btn--outline" href="<?= e(app_url('sertifikat')) ?>"><?= icon('check') ?> Cek E-Sertifikat</a>
         </div>
       </div>
     </section>
@@ -153,12 +154,12 @@ foreach ($events as $item) {
   <footer class="site-footer">
     <div class="container site-footer__inner">
       <div class="site-footer__brand">
-        <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="assets/stit-icon.png" alt=""></span>
+        <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="<?= e(app_url('assets/stit-icon.png')) ?>" alt=""></span>
         <div><strong>STIT AL WAFI</strong><p>BOGOR</p></div>
       </div>
       <p class="site-footer__copy"><?= e(site_credit()) ?></p>
       <div class="site-footer__links">
-        <a href="sertifikat"><?= icon('check') ?> E-Sertifikat</a>
+        <a href="<?= e(app_url('sertifikat')) ?>"><?= icon('check') ?> E-Sertifikat</a>
       </div>
     </div>
   </footer>

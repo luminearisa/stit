@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/url.php';
+
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -52,5 +54,5 @@ function theme_style(array $event): string
 
 function flyer_src(array $event): string
 {
-    return e($event['flyer_image']);
+    return e(app_url((string) $event['flyer_image']));
 }
