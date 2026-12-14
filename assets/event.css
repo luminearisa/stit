@@ -712,6 +712,21 @@ body {
   }
   .presensi-note svg { color: var(--gold-700); margin-top: .15rem; }
   .presensi-note p { margin: 0; line-height: 1.65; }
+  .presensi-picker { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .presensi-pick {
+    display: flex; flex-direction: column; gap: .55rem; padding: 1.4rem;
+    background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm); text-decoration: none; color: inherit;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .presensi-pick:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: var(--gold-500); }
+  .presensi-pick__status { align-self: flex-start; padding: .25rem .6rem; border-radius: 999px; font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .presensi-pick__status--upcoming { background: rgba(197,160,89,.16); color: var(--gold-700); }
+  .presensi-pick__status--ongoing { background: rgba(16,185,129,.14); color: #047857; }
+  .presensi-pick__status--past { background: rgba(100,116,139,.14); color: #475569; }
+  .presensi-pick__title { font-family: var(--font-heading); font-size: 1.05rem; line-height: 1.4; color: var(--navy-900); }
+  .presensi-pick__meta { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; color: var(--muted); }
+  .presensi-pick__cta { margin-top: auto; padding-top: .35rem; display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; font-weight: 700; color: var(--gold-700); }
 
   /* Editor menu presensi di panel admin */
   .presensi-editor { display: grid; gap: .6rem; }

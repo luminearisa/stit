@@ -59,10 +59,10 @@ export default function Navbar() {
         { name: 'Program Studi', href: '/#prodi' },
         { name: 'Dosen', href: '/#dosen' },
         { name: 'Akreditasi', href: '/akreditasi' },
-        { name: 'Event', href: '/event/' },
+        { name: 'Event', href: '/event/', newTab: true },
         { name: 'Repository', href: '/repository' },
-        { name: 'Jurnal', href: 'https://alwafi.ac.id/journal/index.php/stit' },
-        { name: 'Berita', href: '/news/' },
+        { name: 'Jurnal', href: 'https://jurnal.alwafi.ac.id/journals', newTab: true },
+        { name: 'Berita', href: 'https://alwafi.ac.id/news/', newTab: true },
     ];
 
     const toggleDropdown = (name: string) => {
