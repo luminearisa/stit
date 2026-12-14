@@ -25,6 +25,7 @@ foreach ($events as $item) {
   <meta name="description" content="Daftar event dan pelatihan <?= e($event['organizer_short']) ?>: yang sedang berlangsung, akan datang, dan sudah berlangsung.">
   <link rel="stylesheet" href="assets/event.css">
   <script src="assets/app.js" defer></script>
+  <?php require_once __DIR__ . '/lib/meta-pixel.php'; ?>
 </head>
 <body>
 <div class="event-page listing-page" style="<?= $theme ?>">
@@ -39,7 +40,7 @@ foreach ($events as $item) {
       </a>
       <nav class="site-header__desktop" aria-label="Navigasi utama">
         <ul class="nav" role="list">
-          <li><a class="nav__link nav__link--active" href="/">Event</a></li>
+          <li><a class="nav__link nav__link--active" href="./">Event</a></li>
           <li><a class="nav__link" href="sertifikat">E-Sertifikat</a></li>
           <li><a class="nav__link" href="#kontak">Kontak</a></li>
         </ul>
@@ -52,7 +53,7 @@ foreach ($events as $item) {
     <div class="mobile-menu" id="mobile-menu" hidden>
       <div class="container">
         <ul class="nav nav--mobile" role="list">
-          <li><a class="nav__link" href="/">Event</a></li>
+          <li><a class="nav__link" href="./">Event</a></li>
           <li><a class="nav__link" href="sertifikat">E-Sertifikat</a></li>
           <li><a class="nav__link" href="#kontak">Kontak</a></li>
         </ul>

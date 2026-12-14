@@ -37,7 +37,14 @@ export default function Navbar() {
         };
     }, [isMenuOpen]);
 
-    const navLinks = [
+    type NavLink = {
+        name: string;
+        href: string;
+        newTab?: boolean;
+        dropdown?: { name: string; href: string }[];
+    };
+
+    const navLinks: NavLink[] = [
         { name: 'Beranda', href: '/' },
         {
             name: 'Tentang Kami',
@@ -52,10 +59,10 @@ export default function Navbar() {
         { name: 'Program Studi', href: '/#prodi' },
         { name: 'Dosen', href: '/#dosen' },
         { name: 'Akreditasi', href: '/akreditasi' },
-        { name: 'Event', href: '/', newTab: true },
+        { name: 'Event', href: '/event/' },
         { name: 'Repository', href: '/repository' },
         { name: 'Jurnal', href: 'https://alwafi.ac.id/journal/index.php/stit' },
-        { name: 'Berita', href: 'https://alwafi.ac.id/news/' },
+        { name: 'Berita', href: '/news/' },
     ];
 
     const toggleDropdown = (name: string) => {

@@ -42,7 +42,7 @@ $nav_links = array_values(array_filter(
     $nav_links,
     static fn($link) => !isset($navMap[$link['href']]) || !empty($sectionFlags[$navMap[$link['href']]])
 ));
-$nav_links = array_merge([['href' => '/', 'label' => 'Semua Event']], $nav_links);
+$nav_links = array_merge([['href' => './', 'label' => 'Semua Event']], $nav_links);
 
 function title_html(array $line): string
 {
@@ -65,6 +65,7 @@ $theme = theme_style($event);
   <meta name="description" content="<?= e($event['description']) ?>">
   <link rel="stylesheet" href="assets/event.css">
   <script src="assets/app.js" defer></script>
+  <?php require_once __DIR__ . '/lib/meta-pixel.php'; ?>
 </head>
 <body>
 <div class="event-page" id="top" style="<?= $theme ?>">

@@ -24,12 +24,13 @@ $theme = theme_style($event);
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
     window.EVENT_CERTIFICATE = <?= json_encode($certificate, JSON_UNESCAPED_UNICODE) ?>;
   </script>
+  <?php require_once __DIR__ . '/lib/meta-pixel.php'; ?>
 </head>
 <body>
 <div class="event-page" style="<?= $theme ?>">
   <header class="site-header">
     <div class="container site-header__inner">
-      <a class="site-header__back" href="/"><?= icon('back') ?> Kembali ke halaman event</a>
+      <a class="site-header__back" href="./"><?= icon('back') ?> Kembali ke halaman event</a>
       <span class="site-header__back-title">E-Sertifikat</span>
     </div>
   </header>
