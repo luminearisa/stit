@@ -79,8 +79,8 @@ $theme = theme_style($event);
   seo_json_ld(seo_site_schema());
   seo_json_ld(seo_event_schema($event));
   ?>
-  <link rel="stylesheet" href="assets/event.css">
-  <script src="assets/app.js" defer></script>
+  <link rel="stylesheet" href="assets/event.css?v=<?= @filemtime(__DIR__ . '/assets/event.css') ?: time() ?>">
+  <script src="assets/app.js?v=<?= @filemtime(__DIR__ . '/assets/app.js') ?: time() ?>" defer></script>
   <?php require_once __DIR__ . '/lib/meta-pixel.php'; ?>
 </head>
 <body>

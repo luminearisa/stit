@@ -24,9 +24,9 @@ $theme = theme_style($event);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Pendaftar — <?= e($event['organizer_short']) ?></title>
   <meta name="robots" content="noindex, nofollow">
-  <link rel="stylesheet" href="assets/event.css">
+  <link rel="stylesheet" href="assets/event.css?v=<?= @filemtime(__DIR__ . '/assets/event.css') ?: time() ?>">
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="assets/app.js" defer></script>
+  <script src="assets/app.js?v=<?= @filemtime(__DIR__ . '/assets/app.js') ?: time() ?>" defer></script>
   <script src="assets/admin-events.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
   <script src="assets/admin-certificates.js" defer></script>

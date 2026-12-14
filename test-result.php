@@ -45,7 +45,7 @@ $submittedAt = (string) $submission['created_at'];
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jawaban <?= e($testLabel) ?> — <?= e((string) $submission['name']) ?></title>
   <meta name="robots" content="noindex, nofollow">
-  <link rel="stylesheet" href="assets/event.css">
+  <link rel="stylesheet" href="assets/event.css?v=<?= @filemtime(__DIR__ . '/assets/event.css') ?: time() ?>">
 </head>
 <body class="answer-sheet">
   <div class="answer-sheet__page">
