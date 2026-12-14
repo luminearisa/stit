@@ -122,6 +122,87 @@ $nav_links = [
     ['href' => 'sertifikat', 'label' => 'E-Sertifikat'],
 ];
 
+/**
+ * Konfigurasi halaman Presensi.
+ * - Ubah default global di sini, ATAU
+ * - Atur per event lewat panel admin (menu Presensi pada form event) / data/events.json.
+ * 'href' kosong berarti menu tampil tetapi belum bisa dibuka.
+ */
+$presensi = [
+    'eyebrow'     => 'Kehadiran & Evaluasi',
+    'title'       => 'Presensi Peserta',
+    'description' => 'Pilih menu di bawah ini sesuai tahapan kegiatan. Menu dapat berbeda untuk setiap event.',
+    'items'       => [
+        'absen' => [
+            'label'       => 'Absen',
+            'description' => 'Isi daftar hadir untuk mencatat kehadiran Anda pada kegiatan ini.',
+            'icon'        => 'clipboard-check',
+            'badge'       => 'Kehadiran',
+            'href'        => '',
+            'enabled'     => true,
+        ],
+        'pre_test' => [
+            'label'       => 'PRE TEST',
+            'description' => 'Kerjakan soal pemahaman awal sebelum materi dimulai.',
+            'icon'        => 'book-open',
+            'badge'       => 'Sebelum Materi',
+            'href'        => '',
+            'enabled'     => true,
+        ],
+        'post_test' => [
+            'label'       => 'POST TEST',
+            'description' => 'Ukur pemahaman Anda setelah mengikuti seluruh materi.',
+            'icon'        => 'award',
+            'badge'       => 'Setelah Materi',
+            'href'        => '',
+            'enabled'     => true,
+        ],
+        'evaluasi' => [
+            'label'       => 'EVALUASI',
+            'description' => 'Berikan penilaian dan masukan untuk perbaikan kegiatan berikutnya.',
+            'icon'        => 'star',
+            'badge'       => 'Penilaian',
+            'href'        => '',
+            'enabled'     => true,
+        ],
+    ],
+];
+
+/**
+ * Gabungkan konfigurasi presensi default dengan pengaturan milik event.
+ * Hanya field yang dikenal yang dipakai, jadi data lama tetap aman.
+ */
+function presensi_config(array $override = []): array
+{
+    global $presensi;
+
+    $config = $presensi;
+    foreach (['eyebrow', 'title', 'description'] as $key) {
+        $value = $override[$key] ?? null;
+        if (is_string($value) && trim($value) !== '') {
+            $config[$key] = trim($value);
+        }
+    }
+
+    $allowed = array_flip(['label', 'description', 'icon', 'badge', 'href', 'enabled']);
+    foreach (($override['items'] ?? []) as $key => $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $base = $config['items'][$key] ?? [
+            'label'       => ucfirst((string) $key),
+            'description' => '',
+            'icon'        => 'check',
+            'badge'       => '',
+            'href'        => '',
+            'enabled'     => true,
+        ];
+        $config['items'][$key] = array_merge($base, array_intersect_key($item, $allowed));
+    }
+
+    return $config;
+}
+
 $certificate = [
     'prefix'           => 'SPMI-PI',
     'signatory_name'   => 'Ridwan Budiyanto',

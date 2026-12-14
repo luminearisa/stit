@@ -74,7 +74,7 @@ function expired_event_slugs(array $events, ?int $now = null): array
     return array_values($slugs);
 }
 
-/** Hapus baris pendaftar & saran milik event yang kedaluwarsa. */
+/** Hapus baris pendaftar, saran, presensi & jawaban test milik event yang kedaluwarsa. */
 function retention_delete_event_data(array $slugs): void
 {
     if (!$slugs) {
@@ -96,6 +96,12 @@ function retention_delete_event_data(array $slugs): void
         $stmt->execute($slugs);
 
         $stmt = $pdo->prepare("DELETE FROM feedback WHERE event_slug IN ($placeholders)");
+        $stmt->execute($slugs);
+
+        $stmt = $pdo->prepare("DELETE FROM attendance WHERE event_slug IN ($placeholders)");
+        $stmt->execute($slugs);
+
+        $stmt = $pdo->prepare("DELETE FROM test_submissions WHERE event_slug IN ($placeholders)");
         $stmt->execute($slugs);
     } catch (Throwable $e) {
         error_log('Retensi event (DB) gagal: ' . $e->getMessage());

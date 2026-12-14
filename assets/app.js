@@ -184,6 +184,147 @@
 })();
 
 /* =========================================================
+   Form absen presensi
+   ========================================================= */
+(function initAttendance() {
+  const modal = document.getElementById('attendance-modal');
+  if (!modal) return;
+
+  const form = document.getElementById('attendance-form');
+  const errorEl = document.getElementById('attendance-error');
+  const successEl = document.getElementById('attendance-success');
+  const successMessage = document.getElementById('attendance-success-message');
+  const submitBtn = document.getElementById('attendance-submit');
+
+  const open = () => {
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+  };
+  const close = () => {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    // Setelah berhasil, kembalikan ke form kosong saat modal dibuka lagi.
+    if (successEl && !successEl.hidden) {
+      form.reset();
+      form.hidden = false;
+      successEl.hidden = true;
+      if (errorEl) errorEl.hidden = true;
+    }
+  };
+
+  document.querySelectorAll('[data-attendance-open]').forEach((button) => {
+    button.addEventListener('click', open);
+  });
+  modal.querySelectorAll('[data-attendance-close]').forEach((button) => {
+    button.addEventListener('click', close);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !modal.hidden) close();
+  });
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorEl.hidden = true;
+
+    const payload = {};
+    new FormData(form).forEach((value, key) => { payload[key] = value; });
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Mengirim absen...';
+
+    try {
+      const response = await fetch('api/attendance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Absen gagal dikirim.');
+
+      if (successMessage) successMessage.textContent = result.message || 'Kehadiran Anda sudah tercatat.';
+      form.hidden = true;
+      successEl.hidden = false;
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Kirim Absen';
+    }
+  });
+})();
+
+/* =========================================================
+   Form test (pre test, post test, evaluasi)
+   ========================================================= */
+(function initTestForm() {
+  const form = document.getElementById('test-form');
+  if (!form) return;
+
+  const errorEl = document.getElementById('test-error');
+  const successEl = document.getElementById('test-success');
+  const successMessage = document.getElementById('test-success-message');
+  const submitBtn = document.getElementById('test-submit');
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorEl.hidden = true;
+
+    const data = new FormData(form);
+    const answers = {};
+    form.querySelectorAll('.test-question').forEach((field) => {
+      const checked = field.querySelectorAll('input[type="checkbox"]:checked');
+      if (checked.length) {
+        const key = checked[0].name.replace(/\[\]$/, '');
+        answers[key] = [...checked].map((input) => input.value);
+        return;
+      }
+      const radio = field.querySelector('input[type="radio"]:checked');
+      if (radio) {
+        answers[radio.name] = radio.value;
+        return;
+      }
+      const text = field.querySelector('input[type="text"], textarea');
+      if (text && text.name && text.value.trim() !== '') {
+        answers[text.name] = text.value;
+      }
+    });
+
+    const payload = {
+      event_slug: data.get('event_slug'),
+      test_key: data.get('test_key'),
+      name: data.get('name'),
+      whatsapp: data.get('whatsapp'),
+      answers,
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Mengirim jawaban...';
+
+    try {
+      const response = await fetch('api/test-submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Gagal mengirim jawaban.');
+
+      if (successMessage) successMessage.textContent = result.message || 'Jawaban Anda sudah tersimpan.';
+      form.hidden = true;
+      successEl.hidden = false;
+      successEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Kirim Jawaban';
+    }
+  });
+})();
+
+/* =========================================================
    E-Sertifikat (template gambar per event)
    ========================================================= */
 (function initCertificate() {
@@ -552,7 +693,26 @@ function downloadBlob(blob, filename) {
   const eventFilter = document.getElementById('reg-event-filter');
   const errorEl = document.getElementById('admin-error');
   const statusLabels = window.ADMIN_STATUS_LABELS || {};
+  const invoiceModal = document.getElementById('invoice-modal');
+  const invoiceForm = document.getElementById('invoice-form');
+  const invoiceIdInput = document.getElementById('invoice-id');
+  const invoiceActionInput = document.getElementById('invoice-action');
+  const invoiceFileInput = document.getElementById('invoice-file');
+  const invoiceFileField = document.getElementById('invoice-file-field');
+  const invoiceChangeFileBtn = document.getElementById('invoice-change-file');
+  const invoiceSubjectInput = document.getElementById('invoice-subject');
+  const invoiceNoteInput = document.getElementById('invoice-note');
+  const invoiceRecipient = document.getElementById('invoice-recipient');
+  const invoiceSubmit = document.getElementById('invoice-submit');
+  const invoiceError = document.getElementById('invoice-error');
+  const invoiceSuccess = document.getElementById('invoice-success');
+  const pagination = document.getElementById('admin-pagination');
+  const pageInfo = document.getElementById('admin-page-info');
+  const prevBtn = document.getElementById('admin-prev');
+  const nextBtn = document.getElementById('admin-next');
+  const PAGE_SIZE = 5;
   let records = [];
+  let currentPage = 1;
 
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -569,8 +729,10 @@ function downloadBlob(blob, filename) {
       });
       const data = await response.json();
       if (!data.ok) throw new Error(data.error || 'Login gagal.');
+      if (data.csrf_token) window.ADMIN_CSRF_TOKEN = data.csrf_token;
       passInput.value = '';
       loginError.hidden = true;
+      currentPage = 1;
       await load();
     } catch (err) {
       loginError.textContent = err.message;
@@ -588,10 +750,82 @@ function downloadBlob(blob, filename) {
     window.dispatchEvent(new Event('admin:logout'));
   });
 
-  searchInput?.addEventListener('input', render);
-  eventFilter?.addEventListener('change', render);
+  searchInput?.addEventListener('input', () => { currentPage = 1; render(); });
+  eventFilter?.addEventListener('change', () => { currentPage = 1; render(); });
+  prevBtn?.addEventListener('click', () => { currentPage--; render(); });
+  nextBtn?.addEventListener('click', () => { currentPage++; render(); });
   document.getElementById('admin-refresh')?.addEventListener('click', load);
   document.getElementById('admin-export')?.addEventListener('click', exportCsv);
+
+  invoiceChangeFileBtn?.addEventListener('click', () => {
+    invoiceActionInput.value = 'invoice_send';
+    invoiceFileField.hidden = false;
+    invoiceFileInput.required = true;
+    invoiceChangeFileBtn.hidden = true;
+    invoiceSubmit.textContent = 'Upload & Kirim Invoice';
+    invoiceError.hidden = true;
+    invoiceSuccess.hidden = true;
+  });
+
+  invoiceModal?.querySelectorAll('[data-invoice-close]').forEach((button) => {
+    button.addEventListener('click', () => { invoiceModal.hidden = true; });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && invoiceModal && !invoiceModal.hidden) invoiceModal.hidden = true;
+  });
+
+  invoiceForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    invoiceError.hidden = true;
+    invoiceSuccess.hidden = true;
+
+    const isResend = invoiceActionInput.value === 'invoice_resend';
+    if (!isResend && !invoiceFileInput.files?.length) {
+      invoiceError.textContent = 'Pilih file invoice terlebih dahulu.';
+      invoiceError.hidden = false;
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('action', invoiceActionInput.value);
+    formData.append('id', invoiceIdInput.value);
+    formData.append('csrf_token', window.ADMIN_CSRF_TOKEN || '');
+    formData.append('subject', invoiceSubjectInput.value.trim());
+    formData.append('note', invoiceNoteInput.value.trim());
+    if (!isResend) formData.append('invoice', invoiceFileInput.files[0]);
+
+    invoiceSubmit.disabled = true;
+    invoiceSubmit.textContent = 'Mengirim...';
+    try {
+      const response = await fetch('api/admin', { method: 'POST', body: formData });
+      const result = await response.json();
+      if (!result.ok) throw new Error(result.error || 'Gagal mengirim invoice.');
+      await load();
+      if (result.replaced) {
+        // Setelah upload sukses, percobaan berikutnya cukup kirim ulang file yang tersimpan.
+        invoiceActionInput.value = 'invoice_resend';
+        invoiceFileField.hidden = true;
+        invoiceFileInput.required = false;
+        invoiceChangeFileBtn.hidden = false;
+      }
+      if (result.mail_ok) {
+        invoiceSuccess.textContent = result.message;
+        invoiceSuccess.hidden = false;
+      } else {
+        invoiceError.textContent = result.message + ' Periksa konfigurasi email di config.php, lalu coba Kirim Ulang.';
+        invoiceError.hidden = false;
+      }
+      invoiceFileInput.value = '';
+    } catch (err) {
+      invoiceError.textContent = err.message;
+      invoiceError.hidden = false;
+    } finally {
+      invoiceSubmit.disabled = false;
+      invoiceSubmit.textContent = invoiceActionInput.value === 'invoice_resend'
+        ? 'Kirim Ulang Invoice'
+        : 'Upload & Kirim Invoice';
+    }
+  });
 
   document.getElementById('admin-clear')?.addEventListener('click', async () => {
     if (!window.confirm('Hapus SEMUA data pendaftar? Tindakan ini tidak bisa dibatalkan.')) return;
@@ -646,21 +880,38 @@ function downloadBlob(blob, filename) {
     return records.filter((row) => {
       if (slug && row.source !== slug) return false;
       if (!q) return true;
-      return Object.values(row)
-        .some((value) => String(value ?? '').toLowerCase().includes(q));
+      return Object.entries(row)
+        .filter(([key]) => key !== 'invoice_url') // URL unduhan bukan data yang dicari pengguna.
+        .some(([, value]) => String(value ?? '').toLowerCase().includes(q));
     });
   }
 
   function render() {
     const rows = filtered();
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    currentPage = Math.min(Math.max(1, currentPage), totalPages);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageRows = rows.slice(start, start + PAGE_SIZE);
+
     if (countEl) {
       const activeFilter = (eventFilter && eventFilter.value) || (searchInput && searchInput.value.trim());
       countEl.innerHTML = `<strong>${rows.length} pendaftar</strong>`
         + (activeFilter ? ` <span>· dari ${records.length} total</span>` : '');
     }
+
+    if (pagination) {
+      pagination.hidden = rows.length === 0;
+      if (pageInfo) {
+        pageInfo.textContent = `Halaman ${currentPage} dari ${totalPages}`
+          + ` · data ${rows.length ? start + 1 : 0}–${Math.min(start + PAGE_SIZE, rows.length)} dari ${rows.length}`;
+      }
+      if (prevBtn) prevBtn.disabled = currentPage <= 1;
+      if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+    }
+
     if (!tbody) return;
 
-    tbody.innerHTML = rows.map((row) => `
+    tbody.innerHTML = pageRows.map((row) => `
       <tr>
         <td><strong>${escapeHtml(row.name)}</strong>
           <small>${escapeHtml(row.institution)} Â· ${escapeHtml(row.position)}</small>
@@ -671,13 +922,42 @@ function downloadBlob(blob, filename) {
         <td>${row.payment_proof
           ? `<a class="proof-thumb" href="${escapeHtml(row.payment_proof)}" target="_blank" rel="noopener noreferrer" title="Lihat bukti pembayaran"><img src="${escapeHtml(row.payment_proof)}" alt="Bukti pembayaran ${escapeHtml(row.name)}"></a>`
           : '<small class="admin-id">Belum ada</small>'}</td>
+        <td>${row.invoice_file
+          ? `<a class="invoice-link" href="${escapeHtml(row.invoice_url || '#')}" title="Unduh invoice">Lihat Invoice</a><small>${row.invoice_sent_at ? 'Terkirim · ' + escapeHtml(row.invoice_sent_at) : 'Belum terkirim'}</small>`
+          : '<small class="admin-id">Belum ada</small>'}</td>
         <td><select class="status-select status-select--${escapeHtml(row.status)}" data-id="${escapeHtml(row.id)}">
           ${['pending', 'lunas', 'terkonfirmasi'].map((s) =>
             `<option value="${s}"${s === row.status ? ' selected' : ''}>${escapeHtml(statusLabels[s] || s)}</option>`
           ).join('')}
         </select></td>
-        <td><button class="admin-delete" type="button" data-delete="${escapeHtml(row.id)}" aria-label="Hapus pendaftar">Hapus</button></td>
-      </tr>`).join('') || `<tr><td colspan="7" class="admin-empty">Belum ada pendaftar yang cocok.</td></tr>`;
+        <td class="admin-actions">
+          <button class="admin-invoice" type="button" data-invoice-id="${escapeHtml(row.id)}" data-invoice-name="${escapeHtml(row.name)}" data-invoice-email="${escapeHtml(row.email)}" data-invoice-file="${row.invoice_file ? '1' : ''}" data-invoice-sent="${escapeHtml(row.invoice_sent_at || '')}">${row.invoice_file ? 'Kirim Ulang' : 'Kirim Invoice'}</button>
+          <button class="admin-delete" type="button" data-delete="${escapeHtml(row.id)}" aria-label="Hapus pendaftar">Hapus</button>
+        </td>
+      </tr>`).join('') || `<tr><td colspan="8" class="admin-empty">Belum ada pendaftar yang cocok.</td></tr>`;
+
+    tbody.querySelectorAll('[data-invoice-id]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const dataset = button.dataset;
+        invoiceIdInput.value = dataset.invoiceId;
+        invoiceActionInput.value = dataset.invoiceFile ? 'invoice_resend' : 'invoice_send';
+        invoiceRecipient.innerHTML = `<strong>${escapeHtml(dataset.invoiceName)}</strong><span>${escapeHtml(dataset.invoiceEmail)}</span>`;
+        invoiceFileField.hidden = Boolean(dataset.invoiceFile);
+        invoiceFileInput.required = !dataset.invoiceFile;
+        invoiceChangeFileBtn.hidden = !dataset.invoiceFile;
+        invoiceFileInput.value = '';
+        invoiceSubjectInput.value = '';
+        invoiceNoteInput.value = '';
+        invoiceSubmit.textContent = dataset.invoiceFile ? 'Kirim Ulang Invoice' : 'Upload & Kirim Invoice';
+        invoiceError.hidden = true;
+        invoiceSuccess.hidden = true;
+        if (dataset.invoiceSent) {
+          invoiceSuccess.textContent = 'Invoice terakhir dikirim: ' + dataset.invoiceSent;
+          invoiceSuccess.hidden = false;
+        }
+        invoiceModal.hidden = false;
+      });
+    });
 
     tbody.querySelectorAll('[data-delete]').forEach((button) => {
       button.addEventListener('click', async () => {

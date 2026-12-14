@@ -53,3 +53,6 @@ next-env.d.ts
 
 # bukti pembayaran hasil upload peserta
 /assets/payment-proofs/
+
+# invoice hasil upload admin
+/assets/invoices/

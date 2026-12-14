@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/data.php';
 require_once __DIR__ . '/lib/ui.php';
+require_once __DIR__ . '/lib/seo.php';
 
 // Ambil event berdasarkan slug dari URL.
 $slug = isset($_GET['slug']) && is_string($_GET['slug']) ? $_GET['slug'] : '';
@@ -43,6 +44,10 @@ $nav_links = array_values(array_filter(
     static fn($link) => !isset($navMap[$link['href']]) || !empty($sectionFlags[$navMap[$link['href']]])
 ));
 $nav_links = array_merge([['href' => './', 'label' => 'Semua Event']], $nav_links);
+array_splice($nav_links, 1, 0, [[
+    'href' => 'presensi?slug=' . rawurlencode((string) $event['slug']),
+    'label' => 'Presensi',
+]]);
 
 function title_html(array $line): string
 {
@@ -63,6 +68,17 @@ $theme = theme_style($event);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($event['full_title']) ?> | <?= e($event['organizer_short']) ?></title>
   <meta name="description" content="<?= e($event['description']) ?>">
+  <?php
+  seo_meta([
+      'title' => $event['full_title'],
+      'description' => $event['description'],
+      'path' => 'event?slug=' . rawurlencode($slug),
+      'image' => (string) ($event['flyer_image'] ?? 'assets/flyer.jpeg'),
+      'type' => 'article',
+  ]);
+  seo_json_ld(seo_site_schema());
+  seo_json_ld(seo_event_schema($event));
+  ?>
   <link rel="stylesheet" href="assets/event.css">
   <script src="assets/app.js" defer></script>
   <?php require_once __DIR__ . '/lib/meta-pixel.php'; ?>
@@ -130,6 +146,7 @@ $theme = theme_style($event);
           <div class="hero__actions">
             <a class="btn btn--gold" href="#daftar">Daftar Sekarang</a>
             <a class="btn btn--outline" href="#biaya">Lihat Biaya</a>
+            <a class="btn btn--outline" href="presensi?slug=<?= e($event['slug']) ?>"><?= icon('clipboard-check') ?> Presensi</a>
           </div>
 
           <div class="hero__organizers">
@@ -464,6 +481,7 @@ $theme = theme_style($event);
       </div>
       <p class="site-footer__copy"><?= e(site_credit()) ?></p>
       <div class="site-footer__links">
+        <a href="presensi?slug=<?= e($event['slug']) ?>"><?= icon('clipboard-check') ?> Presensi</a>
         <a href="sertifikat?event=<?= e($event['slug']) ?>"><?= icon('check') ?> E-Sertifikat</a>
       </div>
     </div>

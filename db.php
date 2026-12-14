@@ -86,7 +86,33 @@ function ensure_schema(): void
             )
         ");
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_feedback_event ON feedback(event_slug)');
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS attendance (
+                id TEXT NOT NULL PRIMARY KEY,
+                event_slug TEXT NOT NULL DEFAULT '',
+                name TEXT NOT NULL,
+                institution TEXT NOT NULL,
+                position TEXT NOT NULL,
+                whatsapp TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        ");
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_attendance_event ON attendance(event_slug)');
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS test_submissions (
+                id TEXT NOT NULL PRIMARY KEY,
+                event_slug TEXT NOT NULL DEFAULT '',
+                test_key TEXT NOT NULL,
+                name TEXT NOT NULL,
+                whatsapp TEXT NOT NULL,
+                answers TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        ");
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_test_submissions_event ON test_submissions(event_slug, test_key)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_test_submissions_wa ON test_submissions(whatsapp)');
         ensure_registration_proof_column();
+        ensure_invoice_columns();
         return;
     }
 
@@ -123,7 +149,35 @@ function ensure_schema(): void
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS attendance (
+            id VARCHAR(36) NOT NULL PRIMARY KEY,
+            event_slug VARCHAR(80) NOT NULL DEFAULT '',
+            name VARCHAR(200) NOT NULL,
+            institution VARCHAR(200) NOT NULL,
+            position VARCHAR(120) NOT NULL,
+            whatsapp VARCHAR(30) NOT NULL,
+            created_at DATETIME NOT NULL,
+            INDEX idx_attendance_event (event_slug)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS test_submissions (
+            id VARCHAR(36) NOT NULL PRIMARY KEY,
+            event_slug VARCHAR(80) NOT NULL DEFAULT '',
+            test_key VARCHAR(40) NOT NULL,
+            name VARCHAR(200) NOT NULL,
+            whatsapp VARCHAR(30) NOT NULL,
+            answers MEDIUMTEXT NOT NULL,
+            created_at DATETIME NOT NULL,
+            INDEX idx_test_submissions_event (event_slug, test_key),
+            INDEX idx_test_submissions_wa (whatsapp)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
     ensure_registration_proof_column();
+    ensure_invoice_columns();
 }
 
 /** Tambahkan kolom bukti pembayaran bila database sudah ada dari versi lama. */
@@ -151,5 +205,45 @@ function ensure_registration_proof_column(): void
         }
     } catch (Throwable $e) {
         error_log('Migrasi kolom payment_proof gagal: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Kolom untuk invoice yang diunggah admin dan dikirim ke email peserta.
+ * Bersifat idempoten agar aman dijalankan setiap halaman/API diakses.
+ */
+function ensure_invoice_columns(): void
+{
+    $pdo = db();
+    $columns = [
+        'invoice_file'     => "TEXT NULL",
+        'invoice_name'     => "TEXT NULL",
+        'invoice_sent_at'  => "TEXT NULL",
+    ];
+
+    try {
+        if (db_driver() === 'sqlite') {
+            $names = array_column($pdo->query('PRAGMA table_info(registrations)')->fetchAll(), 'name');
+            foreach ($columns as $column => $definition) {
+                if (!in_array($column, $names, true)) {
+                    $pdo->exec('ALTER TABLE registrations ADD COLUMN ' . $column . ' ' . $definition);
+                }
+            }
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations'
+               AND COLUMN_NAME = ?"
+        );
+        foreach ($columns as $column => $definition) {
+            $stmt->execute([$column]);
+            if ((int) $stmt->fetchColumn() === 0) {
+                $pdo->exec('ALTER TABLE registrations ADD COLUMN ' . $column . ' ' . $definition);
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('Migrasi kolom invoice gagal: ' . $e->getMessage());
     }
 }
