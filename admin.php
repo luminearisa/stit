@@ -30,6 +30,7 @@ $theme = theme_style($event);
   <script src="assets/admin-events.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
   <script src="assets/admin-certificates.js" defer></script>
+  <script src="assets/admin-attendance.js" defer></script>
   <script>
     window.ADMIN_STATUS_LABELS = <?= json_encode($status_labels, JSON_UNESCAPED_UNICODE) ?>;
     window.ADMIN_CSV_COLUMNS = <?= json_encode(csv_columns(), JSON_UNESCAPED_UNICODE) ?>;
@@ -99,7 +100,51 @@ $theme = theme_style($event);
             <tbody id="admin-tbody"></tbody>
           </table>
         </div>
+
+        <div class="admin-pagination" id="admin-pagination" hidden>
+          <button class="btn btn--outline" type="button" id="admin-prev">← Sebelumnya</button>
+          <span id="admin-page-info"></span>
+          <button class="btn btn--outline" type="button" id="admin-next">Berikutnya →</button>
+        </div>
       </div>
+
+      <!-- ============ PRESENSI ============ -->
+      <section class="admin-feedback admin-attendance" id="attendance-panel" hidden>
+        <div class="admin-feedback__head">
+          <div>
+            <p class="section-heading__eyebrow">Kehadiran Peserta</p>
+            <h2 class="section-heading__title">Presensi</h2>
+            <p class="section-heading__desc">Data absen yang dikirim peserta dari halaman Presensi event.</p>
+          </div>
+          <div class="admin-toolbar__actions">
+            <select class="admin-event-filter" id="attendance-event-filter" aria-label="Filter event presensi">
+              <option value="">Semua Event</option>
+              <?php foreach ($events as $item): ?>
+                <option value="<?= e($item['slug']) ?>"><?= e($item['title']) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <span id="attendance-count"></span>
+            <button class="btn btn--outline" type="button" id="attendance-refresh">Refresh</button>
+            <button class="btn btn--outline" type="button" id="attendance-export">Ekspor CSV</button>
+            <button class="btn btn--danger" type="button" id="attendance-clear">Hapus Semua</button>
+          </div>
+        </div>
+        <p class="form-error" id="attendance-admin-error" role="alert" hidden></p>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Asal Institusi</th>
+                <th>Jabatan</th>
+                <th>No WA</th>
+                <th>TEST</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-tbody"></tbody>
+          </table>
+        </div>
+      </section>
 
       <!-- ============ SARAN & MASUKAN ============ -->
       <section class="admin-feedback" id="feedback-panel" hidden>
@@ -248,6 +293,23 @@ $theme = theme_style($event);
               <label><input type="checkbox" name="sec_benefits" checked> Manfaat</label>
               <label><input type="checkbox" name="sec_agenda" checked> Agenda</label>
               <label><input type="checkbox" name="sec_feedback" checked> Saran &amp; Masukan</label>
+            </div>
+          </div>
+
+          <div class="event-gen-group">
+            <h4>Menu Presensi</h4>
+            <p class="form-hint">Atur tautan tiap menu di halaman Presensi event ini. Kosongkan tautan bila menu belum dibuka; matikan centang untuk menyembunyikan menu.</p>
+            <div class="presensi-editor">
+              <?php foreach ($presensi['items'] as $key => $item): ?>
+                <div class="presensi-editor__row">
+                  <label class="presensi-editor__label">
+                    <input type="checkbox" name="pres_<?= e($key) ?>_enabled" checked>
+                    <span class="presensi-editor__icon"><?= icon((string) $item['icon']) ?></span>
+                    <strong><?= e($item['label']) ?></strong>
+                  </label>
+                  <input type="text" name="pres_<?= e($key) ?>_href" placeholder="https://form... atau halaman internal">
+                </div>
+              <?php endforeach; ?>
             </div>
           </div>
 

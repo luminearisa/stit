@@ -238,6 +238,10 @@ function normalize_event(array $input, ?string $forceSlug = null): array
             'agenda'   => (bool) ($input['sections']['agenda'] ?? true),
             'feedback' => (bool) ($input['sections']['feedback'] ?? true),
         ],
+        // Menu Presensi milik event (tautan & status aktif per item).
+        'presensi'        => is_array($input['presensi'] ?? null) ? $input['presensi'] : [],
+        // Override form test per event (judul/soal), bila diatur manual di events.json.
+        'tests'           => is_array($input['tests'] ?? null) ? $input['tests'] : [],
         'created_at'      => (string) ($input['created_at'] ?? date('Y-m-d H:i:s')),
     ];
 }

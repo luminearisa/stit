@@ -86,6 +86,31 @@ function ensure_schema(): void
             )
         ");
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_feedback_event ON feedback(event_slug)');
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS attendance (
+                id TEXT NOT NULL PRIMARY KEY,
+                event_slug TEXT NOT NULL DEFAULT '',
+                name TEXT NOT NULL,
+                institution TEXT NOT NULL,
+                position TEXT NOT NULL,
+                whatsapp TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        ");
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_attendance_event ON attendance(event_slug)');
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS test_submissions (
+                id TEXT NOT NULL PRIMARY KEY,
+                event_slug TEXT NOT NULL DEFAULT '',
+                test_key TEXT NOT NULL,
+                name TEXT NOT NULL,
+                whatsapp TEXT NOT NULL,
+                answers TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        ");
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_test_submissions_event ON test_submissions(event_slug, test_key)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_test_submissions_wa ON test_submissions(whatsapp)');
         ensure_registration_proof_column();
         ensure_invoice_columns();
         return;
@@ -121,6 +146,33 @@ function ensure_schema(): void
             event_slug VARCHAR(80) NULL,
             created_at DATETIME NOT NULL,
             INDEX idx_feedback_event (event_slug)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS attendance (
+            id VARCHAR(36) NOT NULL PRIMARY KEY,
+            event_slug VARCHAR(80) NOT NULL DEFAULT '',
+            name VARCHAR(200) NOT NULL,
+            institution VARCHAR(200) NOT NULL,
+            position VARCHAR(120) NOT NULL,
+            whatsapp VARCHAR(30) NOT NULL,
+            created_at DATETIME NOT NULL,
+            INDEX idx_attendance_event (event_slug)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS test_submissions (
+            id VARCHAR(36) NOT NULL PRIMARY KEY,
+            event_slug VARCHAR(80) NOT NULL DEFAULT '',
+            test_key VARCHAR(40) NOT NULL,
+            name VARCHAR(200) NOT NULL,
+            whatsapp VARCHAR(30) NOT NULL,
+            answers MEDIUMTEXT NOT NULL,
+            created_at DATETIME NOT NULL,
+            INDEX idx_test_submissions_event (event_slug, test_key),
+            INDEX idx_test_submissions_wa (whatsapp)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 

@@ -318,6 +318,14 @@
               const box = document.querySelector('[name="sec_' + key + '"]');
               if (box) box.checked = sections[key] !== false;
             });
+            const presensiItems = ev.presensi?.items || {};
+            ['absen', 'pre_test', 'post_test', 'evaluasi'].forEach((key) => {
+              const hrefInput = document.querySelector('[name="pres_' + key + '_href"]');
+              const enabledInput = document.querySelector('[name="pres_' + key + '_enabled"]');
+              const item = presensiItems[key] || {};
+              if (hrefInput) hrefInput.value = item.href || '';
+              if (enabledInput) enabledInput.checked = item.enabled !== false;
+            });
             generateBtn.textContent = 'Simpan Perubahan';
             createForm.hidden = false;
             setStep(2);
@@ -466,6 +474,12 @@
         benefits: data.has('sec_benefits'),
         agenda: data.has('sec_agenda'),
         feedback: data.has('sec_feedback'),
+      },
+      presensi: {
+        items: Object.fromEntries(['absen', 'pre_test', 'post_test', 'evaluasi'].map((key) => [key, {
+          href: String(data.get('pres_' + key + '_href') || '').trim(),
+          enabled: data.has('pres_' + key + '_enabled'),
+        }])),
       },
     };
 

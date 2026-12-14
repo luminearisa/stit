@@ -6,6 +6,8 @@ require_once __DIR__ . '/../lib/events-store.php';
 require_once __DIR__ . '/../lib/feedback.php';
 require_once __DIR__ . '/../lib/certificates.php';
 require_once __DIR__ . '/../lib/mailer.php';
+require_once __DIR__ . '/../lib/attendance.php';
+require_once __DIR__ . '/../lib/test-submissions.php';
 
 session_set_cookie_params([
     'httponly' => true,
@@ -346,6 +348,17 @@ if ($action === 'event_delete') {
         delete_certificate_config($slug);
     }
 
+    // Bersihkan data presensi & jawaban test event ini.
+    try {
+        ensure_schema();
+        $stmt = db()->prepare('DELETE FROM attendance WHERE event_slug = ?');
+        $stmt->execute([$slug]);
+        $stmt = db()->prepare('DELETE FROM test_submissions WHERE event_slug = ?');
+        $stmt->execute([$slug]);
+    } catch (Throwable $e) {
+        error_log('Gagal menghapus data presensi event: ' . $e->getMessage());
+    }
+
     json_response(['ok' => true, 'message' => 'Event beserta asetnya dihapus.']);
 }
 
@@ -436,6 +449,50 @@ if ($action === 'certificate_delete') {
     }
     delete_certificate_config($slug);
     json_response(['ok' => true, 'message' => 'Template sertifikat dihapus.']);
+}
+
+/* ---------- Presensi ---------- */
+
+if ($action === 'attendance_list') {
+    $items = list_attendance();
+
+    // Lampirkan jawaban test terbaru per peserta (dicocokkan lewat event + No WA).
+    $links = [];
+    foreach (list_test_submissions() as $submission) {
+        $person = $submission['event_slug'] . '|' . $submission['whatsapp'];
+        $testKey = (string) $submission['test_key'];
+        if (!isset($links[$person][$testKey])) {
+            $links[$person][$testKey] = [
+                'id'         => $submission['id'],
+                'url'        => 'test-result?id=' . rawurlencode((string) $submission['id']),
+                'created_at' => $submission['created_at'],
+            ];
+        }
+    }
+    foreach ($items as &$item) {
+        $item['tests'] = $links[$item['event_slug'] . '|' . $item['whatsapp']] ?? [];
+    }
+    unset($item);
+
+    json_response(['ok' => true, 'items' => $items]);
+}
+
+if ($action === 'attendance_delete') {
+    $id = isset($input['id']) && is_string($input['id']) ? $input['id'] : '';
+    if ($id === '' || !delete_attendance($id)) {
+        json_response(['ok' => false, 'error' => 'Data presensi tidak ditemukan.'], 404);
+    }
+    json_response(['ok' => true, 'message' => 'Data presensi dihapus.']);
+}
+
+if ($action === 'attendance_clear') {
+    $deleted = clear_attendance();
+    $deletedTests = clear_test_submissions();
+    json_response([
+        'ok'      => true,
+        'deleted' => $deleted,
+        'message' => $deleted . ' data presensi dan ' . $deletedTests . ' jawaban test dihapus.',
+    ]);
 }
 
 /* ---------- Saran & masukan ---------- */

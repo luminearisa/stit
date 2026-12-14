@@ -184,6 +184,147 @@
 })();
 
 /* =========================================================
+   Form absen presensi
+   ========================================================= */
+(function initAttendance() {
+  const modal = document.getElementById('attendance-modal');
+  if (!modal) return;
+
+  const form = document.getElementById('attendance-form');
+  const errorEl = document.getElementById('attendance-error');
+  const successEl = document.getElementById('attendance-success');
+  const successMessage = document.getElementById('attendance-success-message');
+  const submitBtn = document.getElementById('attendance-submit');
+
+  const open = () => {
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+  };
+  const close = () => {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    // Setelah berhasil, kembalikan ke form kosong saat modal dibuka lagi.
+    if (successEl && !successEl.hidden) {
+      form.reset();
+      form.hidden = false;
+      successEl.hidden = true;
+      if (errorEl) errorEl.hidden = true;
+    }
+  };
+
+  document.querySelectorAll('[data-attendance-open]').forEach((button) => {
+    button.addEventListener('click', open);
+  });
+  modal.querySelectorAll('[data-attendance-close]').forEach((button) => {
+    button.addEventListener('click', close);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !modal.hidden) close();
+  });
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorEl.hidden = true;
+
+    const payload = {};
+    new FormData(form).forEach((value, key) => { payload[key] = value; });
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Mengirim absen...';
+
+    try {
+      const response = await fetch('api/attendance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Absen gagal dikirim.');
+
+      if (successMessage) successMessage.textContent = result.message || 'Kehadiran Anda sudah tercatat.';
+      form.hidden = true;
+      successEl.hidden = false;
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Kirim Absen';
+    }
+  });
+})();
+
+/* =========================================================
+   Form test (pre test, post test, evaluasi)
+   ========================================================= */
+(function initTestForm() {
+  const form = document.getElementById('test-form');
+  if (!form) return;
+
+  const errorEl = document.getElementById('test-error');
+  const successEl = document.getElementById('test-success');
+  const successMessage = document.getElementById('test-success-message');
+  const submitBtn = document.getElementById('test-submit');
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorEl.hidden = true;
+
+    const data = new FormData(form);
+    const answers = {};
+    form.querySelectorAll('.test-question').forEach((field) => {
+      const checked = field.querySelectorAll('input[type="checkbox"]:checked');
+      if (checked.length) {
+        const key = checked[0].name.replace(/\[\]$/, '');
+        answers[key] = [...checked].map((input) => input.value);
+        return;
+      }
+      const radio = field.querySelector('input[type="radio"]:checked');
+      if (radio) {
+        answers[radio.name] = radio.value;
+        return;
+      }
+      const text = field.querySelector('input[type="text"], textarea');
+      if (text && text.name && text.value.trim() !== '') {
+        answers[text.name] = text.value;
+      }
+    });
+
+    const payload = {
+      event_slug: data.get('event_slug'),
+      test_key: data.get('test_key'),
+      name: data.get('name'),
+      whatsapp: data.get('whatsapp'),
+      answers,
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Mengirim jawaban...';
+
+    try {
+      const response = await fetch('api/test-submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Gagal mengirim jawaban.');
+
+      if (successMessage) successMessage.textContent = result.message || 'Jawaban Anda sudah tersimpan.';
+      form.hidden = true;
+      successEl.hidden = false;
+      successEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Kirim Jawaban';
+    }
+  });
+})();
+
+/* =========================================================
    E-Sertifikat (template gambar per event)
    ========================================================= */
 (function initCertificate() {
@@ -565,7 +706,13 @@ function downloadBlob(blob, filename) {
   const invoiceSubmit = document.getElementById('invoice-submit');
   const invoiceError = document.getElementById('invoice-error');
   const invoiceSuccess = document.getElementById('invoice-success');
+  const pagination = document.getElementById('admin-pagination');
+  const pageInfo = document.getElementById('admin-page-info');
+  const prevBtn = document.getElementById('admin-prev');
+  const nextBtn = document.getElementById('admin-next');
+  const PAGE_SIZE = 5;
   let records = [];
+  let currentPage = 1;
 
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -585,6 +732,7 @@ function downloadBlob(blob, filename) {
       if (data.csrf_token) window.ADMIN_CSRF_TOKEN = data.csrf_token;
       passInput.value = '';
       loginError.hidden = true;
+      currentPage = 1;
       await load();
     } catch (err) {
       loginError.textContent = err.message;
@@ -602,8 +750,10 @@ function downloadBlob(blob, filename) {
     window.dispatchEvent(new Event('admin:logout'));
   });
 
-  searchInput?.addEventListener('input', render);
-  eventFilter?.addEventListener('change', render);
+  searchInput?.addEventListener('input', () => { currentPage = 1; render(); });
+  eventFilter?.addEventListener('change', () => { currentPage = 1; render(); });
+  prevBtn?.addEventListener('click', () => { currentPage--; render(); });
+  nextBtn?.addEventListener('click', () => { currentPage++; render(); });
   document.getElementById('admin-refresh')?.addEventListener('click', load);
   document.getElementById('admin-export')?.addEventListener('click', exportCsv);
 
@@ -738,14 +888,30 @@ function downloadBlob(blob, filename) {
 
   function render() {
     const rows = filtered();
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    currentPage = Math.min(Math.max(1, currentPage), totalPages);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageRows = rows.slice(start, start + PAGE_SIZE);
+
     if (countEl) {
       const activeFilter = (eventFilter && eventFilter.value) || (searchInput && searchInput.value.trim());
       countEl.innerHTML = `<strong>${rows.length} pendaftar</strong>`
         + (activeFilter ? ` <span>· dari ${records.length} total</span>` : '');
     }
+
+    if (pagination) {
+      pagination.hidden = rows.length === 0;
+      if (pageInfo) {
+        pageInfo.textContent = `Halaman ${currentPage} dari ${totalPages}`
+          + ` · data ${rows.length ? start + 1 : 0}–${Math.min(start + PAGE_SIZE, rows.length)} dari ${rows.length}`;
+      }
+      if (prevBtn) prevBtn.disabled = currentPage <= 1;
+      if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+    }
+
     if (!tbody) return;
 
-    tbody.innerHTML = rows.map((row) => `
+    tbody.innerHTML = pageRows.map((row) => `
       <tr>
         <td><strong>${escapeHtml(row.name)}</strong>
           <small>${escapeHtml(row.institution)} Â· ${escapeHtml(row.position)}</small>
