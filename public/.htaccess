@@ -1,1 +1,4 @@
 ErrorDocument 404 /404.html
+
+# Halaman event versi lama (Next.js) kini dilayani aplikasi PHP di /organizer/.
+RedirectMatch 301 ^/event/?$ /organizer/
