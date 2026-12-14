@@ -8,14 +8,14 @@ if (!defined('SEO_BASE_URL')) {
     define('SEO_BASE_URL', 'https://alwafi.ac.id');
 }
 
-/** Ubah path menjadi URL absolut di domain kanonik (termasuk base_path aplikasi). */
+/** Ubah path menjadi URL absolut di domain kanonik. */
 function seo_url(string $path = ''): string
 {
-    if (preg_match('#^(https?:)?//#i', $path)) {
+    $path = trim($path, '/');
+    if (preg_match('#^https?://#i', $path)) {
         return $path;
     }
-    $path = trim($path, '/');
-    return rtrim(SEO_BASE_URL, '/') . app_base() . ($path === '' ? '/' : '/' . $path);
+    return rtrim(SEO_BASE_URL, '/') . '/' . $path;
 }
 
 /** Cetak tag SEO standar: canonical, robots, Open Graph, Twitter Card. */

@@ -22,10 +22,8 @@ return [
     'admin_user' => 'admin',
     'admin_pass' => 'admin123',
 
-    // Path dasar aplikasi di server.
-    // Isi '/organizer' bila di-upload ke https://domain.com/organizer/.
-    // Kosongkan ('') bila aplikasi berada langsung di root domain.
-    'base_path' => '/organizer',
+    // Path dasar aplikasi di server (subfolder tempat file ini di-upload).
+    'base_path' => '',
 
     // Pengiriman email invoice dari panel admin.
     // 'mail' → pakai mail() PHP. 'smtp' → kirim lewat SMTP (isi kredensial di bawah).

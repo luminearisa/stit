@@ -7,22 +7,10 @@ declare(strict_types=1);
  * Di hosting produksi gunakan .htaccess (mod_rewrite), file ini tidak dipakai.
  */
 
-require_once __DIR__ . '/lib/url.php';
-
 $path = trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '', '/');
 
-// Simulasikan subfolder (base_path), mis. /organizer/admin -> admin.
-$base = trim(app_base(), '/');
-if ($base !== '') {
-    if ($path === $base) {
-        $path = '';
-    } elseif (str_starts_with($path, $base . '/')) {
-        $path = substr($path, strlen($base) + 1);
-    }
-}
-
 // Blokir file sensitif & folder internal.
-if (preg_match('#^(config|db|router)(\.php)?$#i', $path) || strpos($path, 'lib/') === 0 || strpos($path, 'data/') === 0 || strpos($path, 'assets/invoices/') === 0) {
+if (preg_match('#^(config|db|router)(\.php)?$#i', $path) || strpos($path, 'lib/') === 0 || strpos($path, 'assets/invoices/') === 0) {
     http_response_code(403);
     exit;
 }

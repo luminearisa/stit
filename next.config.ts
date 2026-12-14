@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Static export hanya saat `npm run build:static` (deploy ke hosting statis/cPanel).
-  ...(process.env.NEXT_STATIC_EXPORT === '1' ? { output: 'export' as const } : {}),
   trailingSlash: true,
   images: {
     unoptimized: true,

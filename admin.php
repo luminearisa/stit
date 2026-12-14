@@ -24,14 +24,13 @@ $theme = theme_style($event);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Pendaftar — <?= e($event['organizer_short']) ?></title>
   <meta name="robots" content="noindex, nofollow">
-  <link rel="stylesheet" href="<?= e(app_url('assets/event.css')) ?>">
+  <link rel="stylesheet" href="assets/event.css">
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="<?= e(app_url('assets/app.js')) ?>" defer></script>
-  <script src="<?= e(app_url('assets/admin-events.js')) ?>" defer></script>
+  <script src="assets/app.js" defer></script>
+  <script src="assets/admin-events.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
-  <script src="<?= e(app_url('assets/admin-certificates.js')) ?>" defer></script>
+  <script src="assets/admin-certificates.js" defer></script>
   <script>
-    window.APP_BASE_PATH = <?= json_encode(app_base(), JSON_UNESCAPED_SLASHES) ?>;
     window.ADMIN_STATUS_LABELS = <?= json_encode($status_labels, JSON_UNESCAPED_UNICODE) ?>;
     window.ADMIN_CSV_COLUMNS = <?= json_encode(csv_columns(), JSON_UNESCAPED_UNICODE) ?>;
     window.ADMIN_CSRF_TOKEN = <?= json_encode($_SESSION['csrf_token'], JSON_UNESCAPED_UNICODE) ?>;
@@ -41,7 +40,7 @@ $theme = theme_style($event);
 <div class="event-page admin-page" style="<?= $theme ?>">
   <main class="admin-main">
     <div class="container">
-      <a class="admin-back" href="<?= e(app_url('')) ?>">← Kembali ke halaman event</a>
+      <a class="admin-back" href="/">← Kembali ke halaman event</a>
       <p class="section-heading__eyebrow">Panel Internal</p>
       <h1 class="section-heading__title">Data Pendaftar Pelatihan</h1>
       <p class="section-heading__desc">Kelola pendaftaran, cek status pembayaran, dan unduh data peserta.</p>
