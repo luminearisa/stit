@@ -115,7 +115,7 @@ export default function Navbar() {
                         <Link href="/" className="flex items-center gap-3 group">
                             <div className="relative w-10 h-10 md:w-12 md:h-12 overflow-hidden rounded-lg group-hover:scale-105 transition-all duration-300">
                                 <Image
-                                    src="https://alwafi.ac.id/assets/img/stit.png"
+                                    src="/stit.png"
                                     alt="Logo STIT Al Wafi"
                                     fill
                                     className="object-contain"

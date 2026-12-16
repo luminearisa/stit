@@ -71,7 +71,7 @@
     const response = await fetch('/api/admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, csrf_token: window.ADMIN_CSRF_TOKEN || '' }),
     });
     return { response, data: await response.json() };
   }
@@ -89,7 +89,7 @@
       ctx.drawImage(bitmap, 0, 0, bitmap.width, cropHeight, 0, 0, canvas.width, canvas.height);
       const result = await window.Tesseract.recognize(canvas, 'ind+eng');
       return result.data.text || '';
-    } catch (err) {
+    } catch {
       return '';
     }
   }
@@ -362,6 +362,7 @@
     try {
       const formData = new FormData();
       formData.append('action', 'flyer_upload');
+      formData.append('csrf_token', window.ADMIN_CSRF_TOKEN || '');
       formData.append('flyer', file);
       const uploadResponse = await fetch('/api/admin', { method: 'POST', body: formData });
       const uploadResult = await uploadResponse.json();

@@ -5,5 +5,9 @@ Disallow: /api/
 Disallow: /config.php
 Disallow: /db.php
 Disallow: /lib/
+Disallow: /data/
+Disallow: /data.db
+Disallow: /assets/payment-proofs/
+Disallow: /assets/invoices/
 
 Sitemap: https://alwafi.ac.id/sitemap.xml

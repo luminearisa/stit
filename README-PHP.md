@@ -9,23 +9,35 @@ Versi ini **tidak membutuhkan Node.js**. Upload file-file di root ini ke server 
 ```
 index.php              Halaman daftar event (kartu: berlangsung, akan datang, selesai)
 event.php              Halaman lengkap satu event (event.php?slug=spmi-pi)
-admin.php              Panel admin (login user/pass, tabel, CSV)
+presensi.php           Presensi: pemilih event, absen, dan menu test
+test.php               Form Pre Test / Post Test / Evaluasi (data-driven)
+test-result.php        Lembar jawaban test (khusus admin, bisa dicetak/PDF)
+test-history.php       Riwayat jawaban test per peserta (khusus admin)
+admin.php              Panel admin (login user/pass, tabel, CSV, presensi)
 sertifikat.php         Cek & unduh e-sertifikat
 cek.php                Redirect lama → sertifikat.php
 config.php             Kredensial database & admin (jangan di-commit)
 config.example.php     Template config.php
 db.php                 Koneksi PDO + pembuatan tabel otomatis
 lib/
-├── data.php           Daftar event, data event & field pendaftaran
+├── data.php           Daftar event, data event, field pendaftaran, menu presensi
 ├── registrations.php  Validasi, simpan, cari, update status, CSV
+├── attendance.php     Validasi & CRUD data absen peserta
+├── test-forms.php     Definisi soal test (bisa di-override per event)
+├── test-submissions.php  Simpan & baca jawaban test
+├── ratelimit.php      Pembatas percobaan endpoint publik
 └── ui.php             Helper escape, ikon, tema warna
 api/
 ├── register.php       POST pendaftaran
+├── attendance.php     POST absen peserta
+├── test-submit.php    POST jawaban test
 ├── certificate.php    POST cek sertifikat (hanya terkonfirmasi)
-└── admin.php          POST login, list, status, hapus (butuh session)
+├── payment-proof-file.php  Buka bukti pembayaran (khusus admin)
+└── admin.php          POST login, list, status, hapus (butuh session + CSRF)
 assets/
 ├── event.css          Styling
 ├── app.js             Semua interaksi browser
+├── admin-attendance.js  Tabel presensi & tautan jawaban test di admin
 └── flyer.jpeg         Flyer event
 ```
 
@@ -72,10 +84,20 @@ Peserta isi form
   → Sertifikat SVG tampil → unduh PNG / SVG
 ```
 
+## Presensi, Absen, dan Test
+
+- `/presensi` menampilkan pemilih event; `/presensi?slug=...` menampilkan 4 menu: **Absen, Pre Test, Post Test, Evaluasi**.
+- Absen memakai popup di halaman presensi. Satu peserta (event + No WA) disimpan sebagai satu baris; kirim ulang akan memperbarui data yang ada.
+- Peserta harus sudah Absen (No WA sama) sebelum mengisi test.
+- Soal test didefinisikan di `lib/test-forms.php` dan bisa diubah kapan saja. Per event bisa dioverride lewat key `tests` pada data event.
+- Jawaban test hanya bisa dibuka admin lewat kolom TEST di dashboard. Jika peserta mengirim lebih dari sekali, admin bisa membuka riwayatnya.
+- Bukti pembayaran hanya bisa dibuka admin lewat `api/payment-proof-file`; folder asetnya diblokir dari akses langsung.
+- Endpoint publik dibatasi percobaan per IP per menit (`lib/ratelimit.php`).
+
 ## Catatan
 
 - Field form, pesan validasi, kolom tabel, dan kolom CSV **semuanya berasal dari `$registration_fields`** di `lib/data.php`.
-- Login admin memakai **username + password** dari `config.php`; sesi disimpan server memakai cookie PHP. Password bawaan: `admin` / `admin123` — **ganti di produksi**.
+- Login admin memakai **username + password** dari `config.php`; sesi disimpan server memakai cookie PHP. `config.example.php` memakai placeholder `GANTI-DENGAN-PASSWORD-KUAT` - **wajib diganti di produksi**.
 - Panel admin menyediakan **Hapus** per pendaftar dan **Hapus Semua** untuk mereset data saat event berikutnya. Keduanya meminta konfirmasi sebelum menghapus.
 - Sertifikat masih memakai desain bawaan; rencana berikutnya memakai **template PNG/JPG milik pemilik** dengan nama peserta yang diisi otomatis.
 

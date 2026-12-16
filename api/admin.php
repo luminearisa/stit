@@ -59,6 +59,30 @@ if (empty($_SESSION['admin_logged_in'])) {
     json_response(['ok' => false, 'error' => 'Unauthorized'], 401);
 }
 
+// Aksi yang mengubah data wajib menyertakan token CSRF dari sesi admin.
+$csrfProtectedActions = [
+    'status', 'delete', 'clear',
+    'event_create', 'event_update', 'event_delete', 'flyer_upload',
+    'certificate_upload', 'certificate_save', 'certificate_delete',
+    'attendance_delete', 'attendance_clear',
+    'feedback_delete', 'feedback_clear',
+    'invoice_send', 'invoice_resend',
+];
+if (in_array($action, $csrfProtectedActions, true)) {
+    $csrfToken = '';
+    if (isset($input['csrf_token']) && is_string($input['csrf_token'])) {
+        $csrfToken = $input['csrf_token'];
+    } elseif (isset($_POST['csrf_token']) && is_string($_POST['csrf_token'])) {
+        $csrfToken = $_POST['csrf_token'];
+    } elseif (isset($_SERVER['HTTP_X_CSRF_TOKEN'])) {
+        $csrfToken = (string) $_SERVER['HTTP_X_CSRF_TOKEN'];
+    }
+    $sessionToken = (string) ($_SESSION['csrf_token'] ?? '');
+    if ($sessionToken === '' || !hash_equals($sessionToken, $csrfToken)) {
+        json_response(['ok' => false, 'error' => 'Token keamanan tidak valid. Muat ulang halaman admin.'], 403);
+    }
+}
+
 /* ---------- Invoice peserta ---------- */
 
 if ($action === 'invoice_send' || $action === 'invoice_resend') {
@@ -456,7 +480,8 @@ if ($action === 'certificate_delete') {
 if ($action === 'attendance_list') {
     $items = list_attendance();
 
-    // Lampirkan jawaban test terbaru per peserta (dicocokkan lewat event + No WA).
+    // Lampirkan jawaban test per peserta (dicocokkan lewat event + No WA).
+    // URL utama = kiriman terbaru; bila lebih dari satu, admin bisa membuka riwayatnya.
     $links = [];
     foreach (list_test_submissions() as $submission) {
         $person = $submission['event_slug'] . '|' . $submission['whatsapp'];
@@ -466,9 +491,23 @@ if ($action === 'attendance_list') {
                 'id'         => $submission['id'],
                 'url'        => 'test-result?id=' . rawurlencode((string) $submission['id']),
                 'created_at' => $submission['created_at'],
+                'count'      => 0,
             ];
         }
+        $links[$person][$testKey]['count']++;
     }
+    foreach ($links as $person => &$tests) {
+        [$personEvent, $personWa] = explode('|', $person, 2);
+        foreach ($tests as $testKey => &$item) {
+            if ($item['count'] > 1) {
+                $item['history_url'] = 'test-history?event_slug=' . rawurlencode($personEvent)
+                    . '&whatsapp=' . rawurlencode($personWa)
+                    . '&test=' . rawurlencode((string) $testKey);
+            }
+        }
+        unset($item);
+    }
+    unset($tests);
     foreach ($items as &$item) {
         $item['tests'] = $links[$item['event_slug'] . '|' . $item['whatsapp']] ?? [];
     }

@@ -582,7 +582,7 @@ function downloadBlob(blob, filename) {
     const response = await fetch('/api/admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, csrf_token: window.ADMIN_CSRF_TOKEN || '' }),
     });
     return { response, data: await response.json() };
   }
@@ -660,7 +660,12 @@ function downloadBlob(blob, filename) {
         ? (data.items || []).filter((i) => i.event_slug === slug)
         : (data.items || []);
       const rows = items.map((i) => [i.id, i.name || '', i.email || '', i.message || '', i.event_slug || '', i.created_at]);
-      const quote = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+      const quote = (v) => {
+        // Cegah formula injection: sel yang diawali =, +, -, @ diberi apostrof.
+        let text = String(v ?? '');
+        if (/^[=+\-@]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+      };
       const csv = [header, ...rows].map((r) => r.map(quote).join(',')).join('\r\n');
       const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
       const anchor = document.createElement('a');
@@ -741,7 +746,7 @@ function downloadBlob(blob, filename) {
   });
 
   document.getElementById('admin-logout')?.addEventListener('click', async () => {
-    try { await api({ action: 'logout' }); } catch (_) { /* abaikan */ }
+    try { await api({ action: 'logout' }); } catch { /* abaikan */ }
     records = [];
     panel.hidden = true;
     loginView.hidden = false;
@@ -843,7 +848,7 @@ function downloadBlob(blob, filename) {
     const response = await fetch('api/admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, csrf_token: window.ADMIN_CSRF_TOKEN || '' }),
     });
     return { response, data: await response.json() };
   }
@@ -920,7 +925,7 @@ function downloadBlob(blob, filename) {
         <td><span>${escapeHtml(row.city)}</span><small>${escapeHtml(row.info_source)}</small></td>
         <td><small>${escapeHtml(row.created_at)}</small></td>
         <td>${row.payment_proof
-          ? `<a class="proof-thumb" href="${escapeHtml(row.payment_proof)}" target="_blank" rel="noopener noreferrer" title="Lihat bukti pembayaran"><img src="${escapeHtml(row.payment_proof)}" alt="Bukti pembayaran ${escapeHtml(row.name)}"></a>`
+          ? `<a class="proof-thumb" href="${escapeHtml('api/payment-proof-file?id=' + encodeURIComponent(row.id))}" target="_blank" rel="noopener noreferrer" title="Lihat bukti pembayaran"><img src="${escapeHtml('api/payment-proof-file?id=' + encodeURIComponent(row.id))}" alt="Bukti pembayaran ${escapeHtml(row.name)}"></a>`
           : '<small class="admin-id">Belum ada</small>'}</td>
         <td>${row.invoice_file
           ? `<a class="invoice-link" href="${escapeHtml(row.invoice_url || '#')}" title="Unduh invoice">Lihat Invoice</a><small>${row.invoice_sent_at ? 'Terkirim · ' + escapeHtml(row.invoice_sent_at) : 'Belum terkirim'}</small>`
@@ -997,7 +1002,12 @@ function downloadBlob(blob, filename) {
     const rows = filtered().map((row) => columns.map((c) =>
       c.key === 'status' ? (statusLabels[row.status] || row.status) : String(row[c.key] ?? '')
     ));
-    const quote = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const quote = (v) => {
+      // Cegah formula injection: sel yang diawali =, +, -, @ diberi apostrof.
+      let text = String(v ?? '');
+      if (/^[=+\-@]/.test(text)) text = "'" + text;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
     const csv = [header, ...rows].map((r) => r.map(quote).join(',')).join('\r\n');
     downloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }),
       `pendaftar-spmi-${new Date().toISOString().slice(0, 10)}.csv`);

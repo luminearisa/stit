@@ -25,7 +25,7 @@
     const response = await fetch('api/admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, csrf_token: window.ADMIN_CSRF_TOKEN || '' }),
     });
     return { response, data: await response.json() };
   }
@@ -43,12 +43,20 @@
     }
     if (!tbody) return;
 
+    const testLink = (tests, key, label) => {
+      const item = tests[key];
+      if (!item) return '';
+      const href = item.count > 1 && item.history_url ? item.history_url : item.url;
+      const text = item.count > 1 ? `${label} (${item.count})` : label;
+      return `<a class="invoice-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+    };
+
     tbody.innerHTML = rows.map((row) => {
       const tests = row.tests || {};
       const links = [
-        tests.pre_test ? `<a class="invoice-link" href="${esc(tests.pre_test.url)}" target="_blank" rel="noopener noreferrer">Pre Test</a>` : '',
-        tests.post_test ? `<a class="invoice-link" href="${esc(tests.post_test.url)}" target="_blank" rel="noopener noreferrer">Post Test</a>` : '',
-        tests.evaluasi ? `<a class="invoice-link" href="${esc(tests.evaluasi.url)}" target="_blank" rel="noopener noreferrer">Evaluasi</a>` : '',
+        testLink(tests, 'pre_test', 'Pre Test'),
+        testLink(tests, 'post_test', 'Post Test'),
+        testLink(tests, 'evaluasi', 'Evaluasi'),
       ].filter(Boolean).join('');
       return `
       <tr>

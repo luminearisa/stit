@@ -111,6 +111,13 @@ function ensure_schema(): void
         ");
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_test_submissions_event ON test_submissions(event_slug, test_key)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_test_submissions_wa ON test_submissions(whatsapp)');
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS rate_limits (
+                bucket TEXT NOT NULL PRIMARY KEY,
+                hits INTEGER NOT NULL DEFAULT 0,
+                window_start INTEGER NOT NULL
+            )
+        ");
         ensure_registration_proof_column();
         ensure_invoice_columns();
         return;
@@ -173,6 +180,14 @@ function ensure_schema(): void
             created_at DATETIME NOT NULL,
             INDEX idx_test_submissions_event (event_slug, test_key),
             INDEX idx_test_submissions_wa (whatsapp)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS rate_limits (
+            bucket VARCHAR(190) NOT NULL PRIMARY KEY,
+            hits INT NOT NULL DEFAULT 0,
+            window_start BIGINT NOT NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 

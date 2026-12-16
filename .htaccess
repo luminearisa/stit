@@ -5,7 +5,10 @@ RewriteEngine On
 # Blokir file sensitif & folder internal
 RewriteRule ^(config|db|router)(\.php)?$ - [F,L,NC]
 RewriteRule ^lib/ - [F,L,NC]
+RewriteRule ^data/ - [F,L,NC]
+RewriteRule ^data\.db$ - [F,L,NC]
 RewriteRule ^assets/invoices/ - [F,L,NC]
+RewriteRule ^assets/payment-proofs/ - [F,L,NC]
 <FilesMatch "^(config|db)\.php$">
     Require all denied
 </FilesMatch>

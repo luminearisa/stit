@@ -50,6 +50,19 @@ function clear_test_submissions(): int
     return (int) db()->exec('DELETE FROM test_submissions');
 }
 
+/** Semua kiriman untuk satu peserta (event + No WA) pada satu jenis test. */
+function list_test_submissions_for(string $eventSlug, string $whatsapp, string $testKey): array
+{
+    ensure_schema();
+    $stmt = db()->prepare(
+        'SELECT * FROM test_submissions
+         WHERE event_slug = ? AND whatsapp = ? AND test_key = ?
+         ORDER BY created_at DESC, id DESC'
+    );
+    $stmt->execute([$eventSlug, $whatsapp, $testKey]);
+    return $stmt->fetchAll();
+}
+
 function list_test_submissions(?string $eventSlug = null, ?string $testKey = null): array
 {
     ensure_schema();

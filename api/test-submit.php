@@ -4,10 +4,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/../lib/test-submissions.php';
 require_once __DIR__ . '/../lib/test-forms.php';
 require_once __DIR__ . '/../lib/attendance.php';
+require_once __DIR__ . '/../lib/ratelimit.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(['ok' => false, 'error' => 'Method tidak diizinkan.'], 405);
 }
+
+rate_limit('test-submit', 120, 60);
 
 $raw = file_get_contents('php://input');
 $input = json_decode($raw ?: '', true);
