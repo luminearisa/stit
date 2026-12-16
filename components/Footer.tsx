@@ -10,7 +10,7 @@ export default function Footer() {
                         <div className="flex items-center gap-3">
                             <div className="relative w-14 h-14">
                                 <Image
-                                    src="https://alwafi.ac.id/assets/img/stit.png"
+                                    src="/stit.png"
                                     alt="Logo STIT Al Wafi"
                                     fill
                                     className="object-contain"

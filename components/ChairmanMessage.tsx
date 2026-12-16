@@ -1,4 +1,3 @@
-import Image from 'next/image';
 
 export default function ChairmanMessage() {
     return (
@@ -38,13 +37,8 @@ export default function ChairmanMessage() {
 
                             <div className="flex flex-col items-center justify-center">
                                 {/* Avatar */}
-                                <div className="relative w-24 h-24 rounded-full border-2 border-gold overflow-hidden mb-3 shadow-md">
-                                    <Image
-                                        src="https://alwafi.ac.id/img/webp/pp-data0=ust_ali.webp"
-                                        alt="Dr. Ali Saman Hasan"
-                                        fill
-                                        className="object-cover object-top"
-                                    />
+                                <div className="relative w-24 h-24 rounded-full border-2 border-gold overflow-hidden mb-3 shadow-md bg-stone-100 grid place-items-center">
+                                    <span className="text-stone-400 font-heading font-bold text-2xl" aria-label="Dr. Ali Saman Hasan">AS</span>
                                 </div>
                                 <h4 className="text-stone-900 font-bold text-xl">Dr. Ali Saman Hasan, Lc., LL.M., M.A.</h4>
                                 <p className="text-gold font-semibold text-xs md:text-sm uppercase tracking-widest mt-1">Ketua STIT Al Wafi Bogor</p>

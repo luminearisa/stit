@@ -2,10 +2,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../lib/registrations.php';
+require_once __DIR__ . '/../lib/ratelimit.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(['ok' => false, 'error' => 'Method tidak diizinkan.'], 405);
 }
+
+rate_limit('payment-proof', 30, 60);
 
 $id = isset($_POST['id']) && is_string($_POST['id']) ? trim($_POST['id']) : '';
 $record = $id !== '' ? find_by_id($id) : null;

@@ -10,7 +10,12 @@ declare(strict_types=1);
 $path = trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '', '/');
 
 // Blokir file sensitif & folder internal.
-if (preg_match('#^(config|db|router)(\.php)?$#i', $path) || strpos($path, 'lib/') === 0 || strpos($path, 'assets/invoices/') === 0) {
+if (preg_match('#^(config|db|router)(\.php)?$#i', $path)
+    || $path === 'data.db'
+    || strpos($path, 'lib/') === 0
+    || strpos($path, 'data/') === 0
+    || strpos($path, 'assets/invoices/') === 0
+    || strpos($path, 'assets/payment-proofs/') === 0) {
     http_response_code(403);
     exit;
 }

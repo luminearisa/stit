@@ -51,7 +51,7 @@
     const response = await fetch('/api/admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, csrf_token: window.ADMIN_CSRF_TOKEN || '' }),
     });
     return { response, data: await response.json() };
   }
@@ -161,7 +161,7 @@
         (row) => row.source === slug && row.status === 'terkonfirmasi' && row.name
       );
       if (confirmed) sampleName = confirmed.name;
-    } catch (err) { /* biarkan nama default */ }
+    } catch { /* biarkan nama default */ }
     drawPreview();
   }
 
@@ -348,6 +348,7 @@
       const formData = new FormData();
       formData.append('action', 'certificate_upload');
       formData.append('slug', currentSlug());
+      formData.append('csrf_token', window.ADMIN_CSRF_TOKEN || '');
       formData.append('certificate', file);
       const response = await fetch('/api/admin', { method: 'POST', body: formData });
       const result = await response.json();
