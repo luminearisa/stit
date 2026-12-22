@@ -1,4 +1,6 @@
 
+import Image from 'next/image';
+
 export default function ChairmanMessage() {
     return (
         <section id="sambutan" className="py-20 bg-[#FAF8F5] relative">
@@ -37,8 +39,14 @@ export default function ChairmanMessage() {
 
                             <div className="flex flex-col items-center justify-center">
                                 {/* Avatar */}
-                                <div className="relative w-24 h-24 rounded-full border-2 border-gold overflow-hidden mb-3 shadow-md bg-stone-100 grid place-items-center">
-                                    <span className="text-stone-400 font-heading font-bold text-2xl" aria-label="Dr. Ali Saman Hasan">AS</span>
+                                <div className="relative w-24 h-24 rounded-full border-2 border-gold overflow-hidden mb-3 shadow-md bg-stone-100">
+                                    <Image
+                                        src="/photos/UST.ALI.png"
+                                        alt="Dr. Ali Saman Hasan"
+                                        fill
+                                        sizes="96px"
+                                        className="object-cover object-top"
+                                    />
                                 </div>
                                 <h4 className="text-stone-900 font-bold text-xl">Dr. Ali Saman Hasan, Lc., LL.M., M.A.</h4>
                                 <p className="text-gold font-semibold text-xs md:text-sm uppercase tracking-widest mt-1">Ketua STIT Al Wafi Bogor</p>

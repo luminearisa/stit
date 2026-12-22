@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 
 export default function ProfilPage() {
     const masyaikh = [
@@ -60,8 +61,14 @@ export default function ProfilPage() {
                             <p className="text-stone-500 font-medium">STIT Al Wafi Bogor</p>
                         </div>
                         {/* Photo */}
-                        <div className="mt-8 relative aspect-[3/4] bg-stone-100 rounded-2xl overflow-hidden border border-stone-200 shadow-xl grid place-items-center">
-                            <span className="text-stone-400 font-heading font-bold text-5xl" aria-label="Dr. Ali Saman Hasan">AS</span>
+                        <div className="mt-8 relative aspect-[3/4] bg-stone-100 rounded-2xl overflow-hidden border border-stone-200 shadow-xl">
+                            <Image
+                                src="/photos/UST.ALI.png"
+                                alt="Dr. Ali Saman Hasan"
+                                fill
+                                sizes="(min-width: 768px) 33vw, 100vw"
+                                className="object-cover object-top"
+                            />
                         </div>
                         <div className="mt-4">
                             <h4 className="text-xl font-bold text-stone-900">Dr. Ali Saman Hasan</h4>

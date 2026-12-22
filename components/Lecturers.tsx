@@ -2,7 +2,7 @@ import Image from 'next/image';
 
 export default function Lecturers() {
     const lecturers = [
-        { name: "Dr. Ali Saman Hasan, Lc., LL.M., M.A.", role: "Ketua STIT", expert: "Manajemen Pondok Pesantren" },
+        { name: "Dr. Ali Saman Hasan, Lc., LL.M., M.A.", role: "Ketua STIT", expert: "Manajemen Pondok Pesantren", image: "/photos/UST.ALI.png" },
         { name: "Dr. Marullah Marzuq, M.Ag., LL.M.", role: "Dosen Senior", expert: "Metodologi Pembelajaran PAUD", image: "/photos/mm.jpeg" },
         { name: "Kartiko Adi Pramono, Dipl.Ing.HTL.ACMC", role: "Dosen", expert: "Teknologi Pendidikan", image: "https://pbs.twimg.com/profile_images/727411023859216385/FWF_F1dW_400x400.jpg" },
         { name: "Eri Kusmar, S.H., M.Env. Mgmt", role: "Dosen", expert: "Manajemen Lingkungan & Sumber Daya" },
