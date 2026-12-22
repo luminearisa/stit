@@ -7,9 +7,46 @@ import {
   repositoryYears,
 } from '@/data/documents';
 
+const PAGE_SIZE = 5;
+
+/** Nomor halaman ringkas: 1 … 4 5 6 … 10 */
+function pageList(current: number, total: number): (number | '…')[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+
+  const wanted = new Set<number>([1, total, current, current - 1, current + 1]);
+  if (current <= 3) [2, 3, 4].forEach((p) => wanted.add(p));
+  if (current >= total - 2) [total - 1, total - 2, total - 3].forEach((p) => wanted.add(p));
+
+  const sorted = [...wanted].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const result: (number | '…')[] = [];
+  sorted.forEach((p, i) => {
+    if (i > 0 && p - sorted[i - 1] > 1) result.push('…');
+    result.push(p);
+  });
+  return result;
+}
+
 export default function RepositoryDocuments() {
   const [year, setYear] = useState<number>(repositoryYears[0] ?? 2026);
   const [query, setQuery] = useState('');
+  const [pages, setPages] = useState<Record<string, number>>({});
+
+  const changeYear = (value: number) => {
+    setYear(value);
+    setPages({});
+  };
+
+  const changeQuery = (value: string) => {
+    setQuery(value);
+    setPages({});
+  };
+
+  const goToPage = (category: string, page: number, totalPages: number) => {
+    if (page < 1 || page > totalPages) return;
+    setPages((prev) => ({ ...prev, [category]: page }));
+  };
 
   const documents = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -34,7 +71,7 @@ export default function RepositoryDocuments() {
             <button
               key={item}
               type="button"
-              onClick={() => setYear(item)}
+              onClick={() => changeYear(item)}
               aria-pressed={year === item}
               className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
                 year === item
@@ -55,7 +92,7 @@ export default function RepositoryDocuments() {
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => changeQuery(e.target.value)}
             placeholder="Cari dokumen..."
             aria-label="Cari dokumen"
             className="w-full pl-11 pr-4 py-3 rounded-2xl border border-stone-200 bg-white text-stone-700 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold transition-all shadow-sm"
@@ -76,6 +113,10 @@ export default function RepositoryDocuments() {
       <div className="space-y-6">
         {repositoryCategories.map((category, index) => {
           const items = documents.filter((doc) => doc.category === category);
+          const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+          const currentPage = Math.min(Math.max(pages[category] ?? 1, 1), totalPages);
+          const startIndex = (currentPage - 1) * PAGE_SIZE;
+          const pageItems = items.slice(startIndex, startIndex + PAGE_SIZE);
 
           return (
             <section
@@ -100,8 +141,9 @@ export default function RepositoryDocuments() {
                     Belum ada dokumen pada kategori ini.
                   </p>
                 ) : (
+                  <>
                   <ul className="divide-y divide-stone-100">
-                    {items.map((doc) => (
+                    {pageItems.map((doc) => (
                       <li
                         key={doc.url}
                         className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
@@ -135,6 +177,53 @@ export default function RepositoryDocuments() {
                       </li>
                     ))}
                   </ul>
+                  {totalPages > 1 && (
+                    <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-stone-100 pt-4">
+                      <p className="text-xs text-stone-500">
+                        Menampilkan {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, items.length)} dari {items.length} dokumen
+                      </p>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => goToPage(category, currentPage - 1, totalPages)}
+                          disabled={currentPage <= 1}
+                          aria-label="Halaman sebelumnya"
+                          className="w-8 h-8 rounded-lg border border-stone-200 bg-white text-stone-600 hover:border-gold hover:text-gold transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-stone-200 disabled:hover:text-stone-600 grid place-items-center"
+                        >
+                          <ion-icon name="chevron-back-outline" class="text-base"></ion-icon>
+                        </button>
+                        {pageList(currentPage, totalPages).map((p, i) =>
+                          p === '…' ? (
+                            <span key={`gap-${i}`} className="px-1 text-xs text-stone-400">…</span>
+                          ) : (
+                            <button
+                              key={p}
+                              type="button"
+                              onClick={() => goToPage(category, p, totalPages)}
+                              aria-current={p === currentPage ? 'page' : undefined}
+                              className={`w-8 h-8 rounded-lg text-xs font-semibold transition-all ${
+                                p === currentPage
+                                  ? 'bg-gradient-to-r from-gold to-gold-hover text-white shadow-md'
+                                  : 'bg-white border border-stone-200 text-stone-600 hover:border-gold hover:text-gold'
+                              }`}
+                            >
+                              {p}
+                            </button>
+                          )
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => goToPage(category, currentPage + 1, totalPages)}
+                          disabled={currentPage >= totalPages}
+                          aria-label="Halaman berikutnya"
+                          className="w-8 h-8 rounded-lg border border-stone-200 bg-white text-stone-600 hover:border-gold hover:text-gold transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-stone-200 disabled:hover:text-stone-600 grid place-items-center"
+                        >
+                          <ion-icon name="chevron-forward-outline" class="text-base"></ion-icon>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  </>
                 )}
               </div>
             </section>
