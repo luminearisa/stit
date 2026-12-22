@@ -49,8 +49,8 @@ $theme = theme_style($event);
   ]);
   seo_json_ld(seo_site_schema());
   ?>
-  <link rel="stylesheet" href="assets/event.css">
-  <script src="assets/app.js" defer></script>
+  <link rel="stylesheet" href="assets/event.css?v=<?= @filemtime(__DIR__ . '/assets/event.css') ?: time() ?>">
+  <script src="assets/app.js?v=<?= @filemtime(__DIR__ . '/assets/app.js') ?: time() ?>" defer></script>
 </head>
 <body>
 <div class="event-page test-page" style="<?= $theme ?>">

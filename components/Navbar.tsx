@@ -37,7 +37,14 @@ export default function Navbar() {
         };
     }, [isMenuOpen]);
 
-    const navLinks = [
+    type NavLink = {
+        name: string;
+        href: string;
+        newTab?: boolean;
+        dropdown?: { name: string; href: string }[];
+    };
+
+    const navLinks: NavLink[] = [
         { name: 'Beranda', href: '/' },
         {
             name: 'Tentang Kami',
