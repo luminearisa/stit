@@ -54,7 +54,7 @@ export default function Navbar() {
         { name: 'Akreditasi', href: '/akreditasi' },
         { name: 'Event', href: '/event/', newTab: true },
         { name: 'Repository', href: '/repository' },
-        { name: 'Jurnal', href: 'https://jurnal.alwafi.ac.id/journals', newTab: true },
+        { name: 'Jurnal', href: 'https://jurnal.alwafi.ac.id/index.php/stit', newTab: true },
         { name: 'Berita', href: 'https://alwafi.ac.id/news/', newTab: true },
     ];
 
