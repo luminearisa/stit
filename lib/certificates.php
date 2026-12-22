@@ -27,17 +27,29 @@ function get_certificate_config(string $slug): ?array
     return $configs[$slug] ?? null;
 }
 
+function save_all_certificate_configs(array $configs): bool
+{
+    $file = certificates_json_path();
+    $dir = dirname($file);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return false;
+    }
+    $json = json_encode($configs, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($json === false) {
+        return false;
+    }
+    return @file_put_contents($file, $json, LOCK_EX) !== false;
+}
+
 function save_certificate_config(string $slug, array $config): array
 {
     $configs = all_certificate_configs();
     $config['updated_at'] = date('Y-m-d H:i:s');
     $configs[$slug] = $config;
 
-    file_put_contents(
-        certificates_json_path(),
-        json_encode($configs, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        LOCK_EX
-    );
+    if (!save_all_certificate_configs($configs)) {
+        throw new RuntimeException('Gagal menulis konfigurasi sertifikat.');
+    }
 
     return $config;
 }
@@ -49,12 +61,7 @@ function delete_certificate_config(string $slug): bool
         return false;
     }
     unset($configs[$slug]);
-    file_put_contents(
-        certificates_json_path(),
-        json_encode($configs, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        LOCK_EX
-    );
-    return true;
+    return save_all_certificate_configs($configs);
 }
 
 /** Posisi nama default (persen terhadap lebar/tinggi gambar). */

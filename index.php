@@ -44,7 +44,7 @@ foreach ($events as $item) {
 <div class="event-page listing-page" style="<?= $theme ?>">
   <header class="site-header" id="site-header">
     <div class="container site-header__inner">
-      <a class="brand" href="/" aria-label="STIT Al Wafi Bogor">
+      <a class="brand" href="./" aria-label="STIT Al Wafi Bogor">
         <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="assets/stit-icon.png" alt=""></span>
         <span class="brand__text">
           <strong class="brand__name">STIT AL WAFI</strong>
@@ -53,7 +53,7 @@ foreach ($events as $item) {
       </a>
       <nav class="site-header__desktop" aria-label="Navigasi utama">
         <ul class="nav" role="list">
-          <li><a class="nav__link nav__link--active" href="/">Event</a></li>
+          <li><a class="nav__link nav__link--active" href="./">Event</a></li>
           <li><a class="nav__link" href="presensi">Presensi</a></li>
           <li><a class="nav__link" href="sertifikat">E-Sertifikat</a></li>
           <li><a class="nav__link" href="#kontak">Kontak</a></li>
@@ -67,7 +67,7 @@ foreach ($events as $item) {
     <div class="mobile-menu" id="mobile-menu" hidden>
       <div class="container">
         <ul class="nav nav--mobile" role="list">
-          <li><a class="nav__link" href="/">Event</a></li>
+          <li><a class="nav__link" href="./">Event</a></li>
           <li><a class="nav__link" href="presensi">Presensi</a></li>
           <li><a class="nav__link" href="sertifikat">E-Sertifikat</a></li>
           <li><a class="nav__link" href="#kontak">Kontak</a></li>

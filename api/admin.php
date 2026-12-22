@@ -8,6 +8,8 @@ require_once __DIR__ . '/../lib/certificates.php';
 require_once __DIR__ . '/../lib/mailer.php';
 require_once __DIR__ . '/../lib/attendance.php';
 require_once __DIR__ . '/../lib/test-submissions.php';
+require_once __DIR__ . '/../lib/files.php';
+require_once __DIR__ . '/../lib/ratelimit.php';
 
 session_set_cookie_params([
     'httponly' => true,
@@ -33,6 +35,8 @@ if ($action === '') {
 }
 
 if ($action === 'login') {
+    rate_limit('admin-login', 10, 300);
+
     $username = isset($input['username']) && is_string($input['username']) ? $input['username'] : '';
     $password = isset($input['password']) && is_string($input['password']) ? $input['password'] : '';
 
@@ -240,28 +244,31 @@ if ($action === 'status') {
 if ($action === 'delete') {
     $id = isset($input['id']) && is_string($input['id']) ? $input['id'] : '';
     $record = $id !== '' ? find_by_id($id) : null;
-    if ($record && !empty($record['invoice_file'])) {
-        $path = invoice_file_path((string) $record['invoice_file']);
-        if ($path) {
-            @unlink($path);
-        }
-    }
     if ($id === '' || !delete_registration($id)) {
         json_response(['ok' => false, 'error' => 'Pendaftar tidak ditemukan.'], 404);
+    }
+    if ($record) {
+        if (!empty($record['payment_proof'])) {
+            delete_uploaded_file((string) $record['payment_proof'], 'assets/payment-proofs');
+        }
+        if (!empty($record['invoice_file'])) {
+            delete_uploaded_file((string) $record['invoice_file'], 'assets/invoices');
+        }
     }
     json_response(['ok' => true, 'message' => 'Pendaftar dihapus.']);
 }
 
 if ($action === 'clear') {
-    foreach (list_registrations() as $record) {
+    $records = list_registrations();
+    $deleted = clear_registrations();
+    foreach ($records as $record) {
+        if (!empty($record['payment_proof'])) {
+            delete_uploaded_file((string) $record['payment_proof'], 'assets/payment-proofs');
+        }
         if (!empty($record['invoice_file'])) {
-            $path = invoice_file_path((string) $record['invoice_file']);
-            if ($path) {
-                @unlink($path);
-            }
+            delete_uploaded_file((string) $record['invoice_file'], 'assets/invoices');
         }
     }
-    $deleted = clear_registrations();
     json_response([
         'ok' => true,
         'deleted' => $deleted,
@@ -276,13 +283,15 @@ if ($action === 'flyer_upload') {
         json_response(['ok' => false, 'error' => 'Gagal mengupload flyer.'], 400);
     }
 
-    $allowed = ['jpg', 'jpeg', 'png', 'webp'];
-    $extension = strtolower(pathinfo((string) $_FILES['flyer']['name'], PATHINFO_EXTENSION));
-    if (!in_array($extension, $allowed, true)) {
-        json_response(['ok' => false, 'error' => 'Format flyer harus JPG, PNG, atau WebP.'], 400);
-    }
     if ($_FILES['flyer']['size'] > 5 * 1024 * 1024) {
         json_response(['ok' => false, 'error' => 'Ukuran flyer maksimal 5 MB.'], 400);
+    }
+    $extension = image_upload_extension(
+        (string) $_FILES['flyer']['tmp_name'],
+        (string) $_FILES['flyer']['name']
+    );
+    if ($extension === null) {
+        json_response(['ok' => false, 'error' => 'Format flyer harus JPG, PNG, atau WebP.'], 400);
     }
 
     $directory = __DIR__ . '/../assets/flyers';
@@ -316,7 +325,12 @@ if ($action === 'event_get') {
 if ($action === 'event_update') {
     $slug = isset($input['slug']) && is_string($input['slug']) ? $input['slug'] : '';
     $before = get_stored_event($slug);
-    $updated = update_stored_event($slug, $input);
+    try {
+        $updated = update_stored_event($slug, $input);
+    } catch (Throwable $e) {
+        error_log('Event update error: ' . $e->getMessage());
+        json_response(['ok' => false, 'error' => 'Gagal menyimpan perubahan event.'], 500);
+    }
     if (!$updated) {
         json_response(['ok' => false, 'error' => 'Event tidak ditemukan.'], 404);
     }
@@ -324,11 +338,8 @@ if ($action === 'event_update') {
     // Hapus flyer lama bila diganti dengan file baru hasil upload.
     $oldFlyer = (string) ($before['flyer'] ?? '');
     $newFlyer = (string) ($updated['flyer'] ?? '');
-    if ($oldFlyer !== '' && $oldFlyer !== $newFlyer && str_starts_with($oldFlyer, 'assets/flyers/')) {
-        $oldFile = __DIR__ . '/../' . $oldFlyer;
-        if (is_file($oldFile)) {
-            unlink($oldFile);
-        }
+    if ($oldFlyer !== '' && $oldFlyer !== $newFlyer) {
+        delete_uploaded_file($oldFlyer, 'assets/flyers');
     }
     json_response([
         'ok' => true,
@@ -338,7 +349,12 @@ if ($action === 'event_update') {
 }
 
 if ($action === 'event_create') {
-    $event = create_stored_event($input);
+    try {
+        $event = create_stored_event($input);
+    } catch (Throwable $e) {
+        error_log('Event create error: ' . $e->getMessage());
+        json_response(['ok' => false, 'error' => 'Gagal menyimpan event.'], 500);
+    }
     json_response([
         'ok' => true,
         'event' => $event,
@@ -349,38 +365,52 @@ if ($action === 'event_create') {
 if ($action === 'event_delete') {
     $slug = isset($input['slug']) && is_string($input['slug']) ? $input['slug'] : '';
     $eventToDelete = get_stored_event($slug);
-    if ($slug === '' || !$eventToDelete || !delete_stored_event($slug)) {
+    if ($slug === '' || !$eventToDelete) {
+        json_response(['ok' => false, 'error' => 'Event tidak ditemukan.'], 404);
+    }
+    try {
+        $deleted = delete_stored_event($slug);
+    } catch (Throwable $e) {
+        error_log('Event delete error: ' . $e->getMessage());
+        json_response(['ok' => false, 'error' => 'Gagal menghapus event.'], 500);
+    }
+    if (!$deleted) {
         json_response(['ok' => false, 'error' => 'Event tidak ditemukan.'], 404);
     }
 
     // Bersihkan flyer hasil upload milik event ini.
-    $flyer = (string) ($eventToDelete['flyer'] ?? '');
-    if (str_starts_with($flyer, 'assets/flyers/')) {
-        $flyerFile = __DIR__ . '/../' . $flyer;
-        if (is_file($flyerFile)) {
-            unlink($flyerFile);
-        }
-    }
+    delete_uploaded_file((string) ($eventToDelete['flyer'] ?? ''), 'assets/flyers');
 
     // Bersihkan template sertifikat event ini.
     $template = get_certificate_config($slug);
     if ($template) {
-        $templateFile = __DIR__ . '/../' . (string) ($template['image'] ?? '');
-        if (is_file($templateFile)) {
-            unlink($templateFile);
-        }
+        delete_uploaded_file((string) ($template['image'] ?? ''), 'assets/certificates');
         delete_certificate_config($slug);
     }
 
-    // Bersihkan data presensi & jawaban test event ini.
+    // Bersihkan pendaftar, saran, presensi & jawaban test event ini beserta filenya.
     try {
         ensure_schema();
+        $stmt = db()->prepare('SELECT payment_proof, invoice_file FROM registrations WHERE source = ?');
+        $stmt->execute([$slug]);
+        foreach ($stmt->fetchAll() as $registration) {
+            if (!empty($registration['payment_proof'])) {
+                delete_uploaded_file((string) $registration['payment_proof'], 'assets/payment-proofs');
+            }
+            if (!empty($registration['invoice_file'])) {
+                delete_uploaded_file((string) $registration['invoice_file'], 'assets/invoices');
+            }
+        }
+        $stmt = db()->prepare('DELETE FROM registrations WHERE source = ?');
+        $stmt->execute([$slug]);
+        $stmt = db()->prepare('DELETE FROM feedback WHERE event_slug = ?');
+        $stmt->execute([$slug]);
         $stmt = db()->prepare('DELETE FROM attendance WHERE event_slug = ?');
         $stmt->execute([$slug]);
         $stmt = db()->prepare('DELETE FROM test_submissions WHERE event_slug = ?');
         $stmt->execute([$slug]);
     } catch (Throwable $e) {
-        error_log('Gagal menghapus data presensi event: ' . $e->getMessage());
+        error_log('Gagal menghapus data event: ' . $e->getMessage());
     }
 
     json_response(['ok' => true, 'message' => 'Event beserta asetnya dihapus.']);
@@ -397,13 +427,15 @@ if ($action === 'certificate_upload') {
         json_response(['ok' => false, 'error' => 'Gagal mengupload template sertifikat.'], 400);
     }
 
-    $allowed = ['jpg', 'jpeg', 'png', 'webp'];
-    $extension = strtolower(pathinfo((string) $_FILES['certificate']['name'], PATHINFO_EXTENSION));
-    if (!in_array($extension, $allowed, true)) {
-        json_response(['ok' => false, 'error' => 'Format harus JPG, PNG, atau WebP.'], 400);
-    }
     if ($_FILES['certificate']['size'] > 5 * 1024 * 1024) {
         json_response(['ok' => false, 'error' => 'Ukuran maksimal 5 MB.'], 400);
+    }
+    $extension = image_upload_extension(
+        (string) $_FILES['certificate']['tmp_name'],
+        (string) $_FILES['certificate']['name']
+    );
+    if ($extension === null) {
+        json_response(['ok' => false, 'error' => 'Format harus JPG, PNG, atau WebP.'], 400);
     }
 
     $directory = __DIR__ . '/../assets/certificates';
@@ -416,17 +448,21 @@ if ($action === 'certificate_upload') {
     }
 
     $previous = get_certificate_config($slug);
-    if ($previous && !empty($previous['image'])) {
-        $oldFile = __DIR__ . '/../' . $previous['image'];
-        if (is_file($oldFile)) {
-            unlink($oldFile);
-        }
+    try {
+        $config = save_certificate_config($slug, [
+            'image' => 'assets/certificates/' . $filename,
+            'name_box' => default_name_box(),
+        ]);
+    } catch (Throwable $e) {
+        @unlink($directory . '/' . $filename);
+        error_log('Certificate save error: ' . $e->getMessage());
+        json_response(['ok' => false, 'error' => 'Gagal menyimpan template sertifikat.'], 500);
     }
 
-    $config = save_certificate_config($slug, [
-        'image' => 'assets/certificates/' . $filename,
-        'name_box' => default_name_box(),
-    ]);
+    if ($previous && !empty($previous['image'])) {
+        delete_uploaded_file((string) $previous['image'], 'assets/certificates');
+    }
+
     json_response(['ok' => true, 'config' => $config, 'message' => 'Template sertifikat berhasil di-upload.']);
 }
 
@@ -448,7 +484,12 @@ if ($action === 'certificate_save') {
         $align = (string) ($box['align'] ?? $nameBox['align']);
         $nameBox['align'] = in_array($align, ['left', 'center', 'right'], true) ? $align : 'center';
     }
-    $updated = save_certificate_config($slug, array_merge($config, ['name_box' => $nameBox]));
+    try {
+        $updated = save_certificate_config($slug, array_merge($config, ['name_box' => $nameBox]));
+    } catch (Throwable $e) {
+        error_log('Certificate save error: ' . $e->getMessage());
+        json_response(['ok' => false, 'error' => 'Gagal menyimpan posisi nama.'], 500);
+    }
     json_response(['ok' => true, 'config' => $updated, 'message' => 'Posisi nama berhasil disimpan.']);
 }
 
@@ -467,11 +508,10 @@ if ($action === 'certificate_delete') {
     if (!$config) {
         json_response(['ok' => false, 'error' => 'Template tidak ditemukan.'], 404);
     }
-    $file = __DIR__ . '/../' . $config['image'];
-    if (is_file($file)) {
-        unlink($file);
+    delete_uploaded_file((string) ($config['image'] ?? ''), 'assets/certificates');
+    if (!delete_certificate_config($slug)) {
+        json_response(['ok' => false, 'error' => 'Gagal menghapus template sertifikat.'], 500);
     }
-    delete_certificate_config($slug);
     json_response(['ok' => true, 'message' => 'Template sertifikat dihapus.']);
 }
 

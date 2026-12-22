@@ -7,9 +7,17 @@ RewriteRule ^(config|db|router)(\.php)?$ - [F,L,NC]
 RewriteRule ^lib/ - [F,L,NC]
 RewriteRule ^data/ - [F,L,NC]
 RewriteRule ^data\.db$ - [F,L,NC]
-RewriteRule ^assets/invoices/ - [F,L,NC]
-RewriteRule ^assets/payment-proofs/ - [F,L,NC]
+RewriteRule ^assets/invoices(/|$) - [F,L,NC]
+RewriteRule ^assets/payment-proofs(/|$) - [F,L,NC]
+# Blokir dotfile/dotdir (.git, .env, .htaccess, .gitignore, dll.) dan dokumen internal
+# Kecuali .well-known (dipakai verifikasi SSL/ACME).
+RewriteCond %{REQUEST_URI} !/\.well-known/
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(README.*|config\.example\.php)$ - [F,L,NC]
 <FilesMatch "^(config|db)\.php$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^\.">
     Require all denied
 </FilesMatch>
 
@@ -17,12 +25,14 @@ RewriteRule ^assets/payment-proofs/ - [F,L,NC]
 RewriteCond %{THE_REQUEST} \s/+([^\s?]+)\.php[\s?] [NC]
 RewriteRule ^ /%1 [R=301,L]
 
-RewriteRule ^index$ / [R=301,L]
+RewriteCond %{REQUEST_URI} ^(.*)/index$
+RewriteRule ^index$ %1/ [R=301,L]
 
-# Sitemap dinamis (generated dari data event)
+# Sitemap & robots dinamis (mengikuti base_path di config.php)
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
+RewriteRule ^robots\.txt$ robots.php [L]
 
 # URL bersih -> file php
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}.php -f
-RewriteRule ^(.+?)/?$ /$1.php [L]
+RewriteRule ^(.+?)/?$ $1.php [L]

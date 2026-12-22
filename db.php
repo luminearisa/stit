@@ -137,7 +137,7 @@ function ensure_schema(): void
             other_training TEXT NULL,
             status ENUM('pending','lunas','terkonfirmasi') NOT NULL DEFAULT 'pending',
             created_at DATETIME NOT NULL,
-            source VARCHAR(50) NOT NULL DEFAULT 'event-page',
+            source VARCHAR(80) NOT NULL DEFAULT 'event-page',
             payment_proof TEXT NULL,
             INDEX idx_whatsapp (whatsapp),
             INDEX idx_status (status)

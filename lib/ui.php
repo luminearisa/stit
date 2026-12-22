@@ -47,10 +47,23 @@ function icon(string $name): string
 /** Style inline untuk tema warna event. */
 function theme_style(array $event): string
 {
-    $t = $event['theme'];
+    $defaults = [
+        'primary' => '#0a2140', 'secondary' => '#123a5c',
+        'accent' => '#d9744f', 'gold' => '#c5a059',
+    ];
+    $theme = is_array($event['theme'] ?? null) ? $event['theme'] : [];
+    $values = [];
+    foreach ($defaults as $key => $fallback) {
+        $value = $theme[$key] ?? $fallback;
+        $values[$key] = is_string($value)
+            && preg_match('/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/', trim($value))
+            ? trim($value)
+            : $fallback;
+    }
     return sprintf(
         '--brand-primary:%s;--brand-secondary:%s;--brand-accent:%s;--brand-gold:%s;',
-        e($t['primary']), e($t['secondary']), e($t['accent']), e($t['gold'])
+        e($values['primary']), e($values['secondary']),
+        e($values['accent']), e($values['gold'])
     );
 }
 

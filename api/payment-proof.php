@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../lib/registrations.php';
 require_once __DIR__ . '/../lib/ratelimit.php';
+require_once __DIR__ . '/../lib/files.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(['ok' => false, 'error' => 'Method tidak diizinkan.'], 405);
@@ -16,6 +17,10 @@ if (!$record) {
     json_response(['ok' => false, 'error' => 'Data pendaftaran tidak ditemukan.'], 404);
 }
 
+if (($record['status'] ?? '') === 'terkonfirmasi') {
+    json_response(['ok' => false, 'error' => 'Pendaftaran sudah terkonfirmasi, bukti pembayaran tidak dapat diunggah ulang.'], 400);
+}
+
 if (!isset($_FILES['proof']) || $_FILES['proof']['error'] !== UPLOAD_ERR_OK) {
     json_response(['ok' => false, 'error' => 'Pilih file bukti pembayaran terlebih dahulu.'], 400);
 }
@@ -25,9 +30,7 @@ if ($file['size'] > 5 * 1024 * 1024) {
     json_response(['ok' => false, 'error' => 'Ukuran file maksimal 5 MB.'], 400);
 }
 
-$mime = function_exists('mime_content_type')
-    ? (string) mime_content_type($file['tmp_name'])
-    : (string) ($file['type'] ?? '');
+$mime = uploaded_file_mime((string) $file['tmp_name']);
 $extensions = [
     'image/jpeg'       => 'jpg',
     'image/png'        => 'png',
@@ -50,8 +53,19 @@ if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $filename)) {
 }
 
 $url = 'assets/payment-proofs/' . $filename;
-$stmt = db()->prepare('UPDATE registrations SET payment_proof = ? WHERE id = ?');
-$stmt->execute([$url, $id]);
+try {
+    $stmt = db()->prepare('UPDATE registrations SET payment_proof = ? WHERE id = ?');
+    $stmt->execute([$url, $id]);
+} catch (Throwable $e) {
+    @unlink($dir . '/' . $filename);
+    error_log('Payment proof save error: ' . $e->getMessage());
+    json_response(['ok' => false, 'error' => 'Gagal menyimpan bukti pembayaran.'], 500);
+}
+
+$previousProof = (string) ($record['payment_proof'] ?? '');
+if ($previousProof !== '' && $previousProof !== $url) {
+    delete_uploaded_file($previousProof, 'assets/payment-proofs');
+}
 
 json_response([
     'ok' => true,

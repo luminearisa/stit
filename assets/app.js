@@ -520,7 +520,7 @@ function downloadBlob(blob, filename) {
     button.textContent = 'Mengirim saran...';
 
     try {
-      const response = await fetch('/api/feedback', {
+      const response = await fetch('api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -579,7 +579,7 @@ function downloadBlob(blob, filename) {
   }
 
   async function api(payload) {
-    const response = await fetch('/api/admin', {
+    const response = await fetch('api/admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...payload, csrf_token: window.ADMIN_CSRF_TOKEN || '' }),

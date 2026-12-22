@@ -32,17 +32,30 @@ if (!$config) {
     json_response(['ok' => false, 'error' => 'Form test tidak tersedia.'], 404);
 }
 
+$presensiConfig = presensi_config(is_array($event['presensi'] ?? null) ? $event['presensi'] : []);
+$menuItem = $presensiConfig['items'][$testKey] ?? null;
+if (!$menuItem || empty($menuItem['enabled'])) {
+    json_response(['ok' => false, 'error' => 'Form test ini tidak aktif untuk event.'], 403);
+}
+
 $name = isset($input['name']) && is_string($input['name']) ? trim($input['name']) : '';
 $whatsapp = isset($input['whatsapp']) && is_string($input['whatsapp']) ? trim($input['whatsapp']) : '';
 if (mb_strlen($name) < 2) {
     json_response(['ok' => false, 'error' => 'Nama wajib diisi.'], 400);
 }
+if (mb_strlen($name) > 200) {
+    json_response(['ok' => false, 'error' => 'Nama terlalu panjang.'], 400);
+}
 $wa = normalize_whatsapp($whatsapp);
 if (strlen($wa) < 8) {
     json_response(['ok' => false, 'error' => 'Nomor WhatsApp tidak valid.'], 400);
 }
+if (strlen($wa) > 30) {
+    json_response(['ok' => false, 'error' => 'Nomor WhatsApp terlalu panjang.'], 400);
+}
 
 // Test terhubung ke data Absen agar jawaban bisa dicocokkan admin.
+$eventSlug = (string) $event['slug'];
 $attendance = find_attendance_by_whatsapp($eventSlug, $wa);
 if (!$attendance) {
     json_response([

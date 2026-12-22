@@ -21,11 +21,14 @@ if (!$validated['ok']) {
     json_response(['ok' => false, 'error' => $validated['error']], 400);
 }
 
+$eventSlug = isset($input['event_slug']) && is_string($input['event_slug']) ? trim($input['event_slug']) : '';
+$event = $eventSlug !== '' ? get_event($eventSlug) : null;
+if (!$event) {
+    json_response(['ok' => false, 'error' => 'Event tidak ditemukan.'], 400);
+}
+
 try {
-    $eventSlug = isset($input['event_slug']) && is_string($input['event_slug'])
-        ? substr(trim($input['event_slug']), 0, 80)
-        : '';
-    $record = save_registration($validated['value'], $eventSlug);
+    $record = save_registration($validated['value'], (string) $event['slug']);
     json_response([
         'ok'      => true,
         'id'      => $record['id'],

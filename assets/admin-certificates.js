@@ -48,7 +48,7 @@
   }
 
   async function api(payload) {
-    const response = await fetch('/api/admin', {
+    const response = await fetch('api/admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...payload, csrf_token: window.ADMIN_CSRF_TOKEN || '' }),
@@ -350,7 +350,7 @@
       formData.append('slug', currentSlug());
       formData.append('csrf_token', window.ADMIN_CSRF_TOKEN || '');
       formData.append('certificate', file);
-      const response = await fetch('/api/admin', { method: 'POST', body: formData });
+      const response = await fetch('api/admin', { method: 'POST', body: formData });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || 'Gagal mengupload template.');
       showStatus('Template sertifikat berhasil di-upload.');

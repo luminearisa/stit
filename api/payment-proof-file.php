@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../lib/registrations.php';
+require_once __DIR__ . '/../lib/files.php';
 
 session_set_cookie_params([
     'httponly' => true,
@@ -20,19 +21,13 @@ $id = isset($_GET['id']) && is_string($_GET['id']) ? trim($_GET['id']) : '';
 $record = $id !== '' ? find_by_id($id) : null;
 $relative = $record ? (string) ($record['payment_proof'] ?? '') : '';
 
-if ($relative === '' || strpos($relative, 'assets/payment-proofs/') !== 0 || str_contains($relative, '..')) {
+$path = uploaded_file_path($relative, 'assets/payment-proofs');
+if ($path === null) {
     http_response_code(404);
     exit;
 }
 
-$path = realpath(__DIR__ . '/../' . $relative);
-$dir = realpath(__DIR__ . '/../assets/payment-proofs');
-if (!$path || !$dir || strpos($path, $dir) !== 0 || !is_file($path)) {
-    http_response_code(404);
-    exit;
-}
-
-$mime = function_exists('mime_content_type') ? (string) mime_content_type($path) : '';
+$mime = uploaded_file_mime($path);
 if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], true)) {
     $mime = 'application/octet-stream';
 }

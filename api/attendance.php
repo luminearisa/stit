@@ -22,14 +22,15 @@ if (!$validated['ok']) {
 }
 
 $eventSlug = isset($input['event_slug']) && is_string($input['event_slug'])
-    ? substr(trim($input['event_slug']), 0, 80)
+    ? trim($input['event_slug'])
     : '';
-if ($eventSlug === '' || get_event($eventSlug) === null) {
+$event = $eventSlug !== '' ? get_event($eventSlug) : null;
+if (!$event) {
     json_response(['ok' => false, 'error' => 'Event tidak ditemukan.'], 400);
 }
 
 try {
-    $record = save_attendance($validated['value'], $eventSlug);
+    $record = save_attendance($validated['value'], (string) $event['slug']);
     json_response([
         'ok'      => true,
         'id'      => $record['id'] ?? '',

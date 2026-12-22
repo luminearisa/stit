@@ -163,9 +163,15 @@ function update_status(string $id, string $status): ?array
     if (!in_array($status, ['pending', 'lunas', 'terkonfirmasi'], true)) {
         return null;
     }
-    $stmt = db()->prepare('UPDATE registrations SET status = ? WHERE id = ?');
-    $stmt->execute([$status, $id]);
-    return $stmt->rowCount() > 0 ? find_by_id($id) : null;
+    $existing = find_by_id($id);
+    if (!$existing) {
+        return null;
+    }
+    if (($existing['status'] ?? '') !== $status) {
+        $stmt = db()->prepare('UPDATE registrations SET status = ? WHERE id = ?');
+        $stmt->execute([$status, $id]);
+    }
+    return find_by_id($id);
 }
 
 /** Hapus satu pendaftar. Mengembalikan true bila ada data yang terhapus. */
@@ -212,4 +218,19 @@ function to_frontend_row(array $row): array
         ? 'api/invoice-file?id=' . rawurlencode((string) $row['id'])
         : '';
     return $out;
+}
+
+/** Data aman untuk halaman publik cek sertifikat (tanpa field internal/bukti bayar). */
+function to_certificate_row(array $row): array
+{
+    return [
+        'id' => (string) ($row['id'] ?? ''),
+        'name' => (string) ($row['name'] ?? ''),
+        'email' => (string) ($row['email'] ?? ''),
+        'institution' => (string) ($row['institution'] ?? ''),
+        'city' => (string) ($row['city'] ?? ''),
+        'position' => (string) ($row['position'] ?? ''),
+        'status' => (string) ($row['status'] ?? ''),
+        'created_at' => (string) ($row['created_at'] ?? ''),
+    ];
 }

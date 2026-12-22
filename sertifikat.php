@@ -5,6 +5,13 @@ require_once __DIR__ . '/lib/data.php';
 require_once __DIR__ . '/lib/ui.php';
 require_once __DIR__ . '/lib/seo.php';
 
+$selectedEvent = isset($_GET['event']) && is_string($_GET['event']) ? trim($_GET['event']) : '';
+$detail = $selectedEvent !== '' ? get_event($selectedEvent) : null;
+if ($detail) {
+    $event = array_merge($event, $detail);
+    $certificate = $detail['certificate'] ?? $certificate;
+}
+$contactInfo = $detail['contact'] ?? $contact;
 $theme = theme_style($event);
 ?>
 <!DOCTYPE html>
@@ -18,7 +25,7 @@ $theme = theme_style($event);
   seo_meta([
       'title' => 'E-Sertifikat — ' . $event['full_title'],
       'description' => 'Cek status pendaftaran dan unduh e-sertifikat pelatihan Anda.',
-      'path' => 'sertifikat',
+      'path' => $selectedEvent !== '' ? 'sertifikat?event=' . rawurlencode($selectedEvent) : 'sertifikat',
       'image' => 'assets/stit-icon.png',
   ]);
   seo_json_ld(seo_site_schema());
@@ -39,7 +46,7 @@ $theme = theme_style($event);
 <div class="event-page" style="<?= $theme ?>">
   <header class="site-header">
     <div class="container site-header__inner">
-      <a class="site-header__back" href="/"><?= icon('back') ?> Kembali ke halaman event</a>
+      <a class="site-header__back" href="./"><?= icon('back') ?> Kembali ke halaman event</a>
       <span class="site-header__back-title">E-Sertifikat</span>
     </div>
   </header>
@@ -57,9 +64,7 @@ $theme = theme_style($event);
           <div class="form-field">
             <label for="cert-event">Event</label>
             <select id="cert-event" name="event_slug">
-              <?php
-              $selectedEvent = isset($_GET['event']) && is_string($_GET['event']) ? $_GET['event'] : '';
-              foreach ($events as $item): ?>
+              <?php foreach ($events as $item): ?>
                 <option value="<?= e($item['slug']) ?>" <?= $item['slug'] === $selectedEvent ? 'selected' : '' ?>><?= e($item['title']) ?></option>
               <?php endforeach; ?>
             </select>
@@ -90,7 +95,7 @@ $theme = theme_style($event);
       </div>
 
       <p class="check-contact">Butuh bantuan? Hubungi panitia di
-        <a href="https://wa.me/<?= e($contact['whatsapp_digits']) ?>" target="_blank" rel="noopener noreferrer"><?= e($contact['whatsapp']) ?></a>
+        <a href="https://wa.me/<?= e($contactInfo['whatsapp_digits']) ?>" target="_blank" rel="noopener noreferrer"><?= e($contactInfo['whatsapp']) ?></a>
       </p>
     </div>
   </main>

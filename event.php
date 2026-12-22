@@ -9,7 +9,7 @@ require_once __DIR__ . '/lib/seo.php';
 $slug = isset($_GET['slug']) && is_string($_GET['slug']) ? $_GET['slug'] : '';
 $detail = get_event($slug);
 if (!$detail) {
-    header('Location: /');
+    header('Location: ./');
     exit;
 }
 $event = array_merge($event, $detail);
@@ -43,7 +43,7 @@ $nav_links = array_values(array_filter(
     $nav_links,
     static fn($link) => !isset($navMap[$link['href']]) || !empty($sectionFlags[$navMap[$link['href']]])
 ));
-$nav_links = array_merge([['href' => '/', 'label' => 'Semua Event']], $nav_links);
+$nav_links = array_merge([['href' => './', 'label' => 'Semua Event']], $nav_links);
 array_splice($nav_links, 1, 0, [[
     'href' => 'presensi?slug=' . rawurlencode((string) $event['slug']),
     'label' => 'Presensi',
@@ -88,7 +88,7 @@ $theme = theme_style($event);
   <!-- ============ HEADER ============ -->
   <header class="site-header" id="site-header">
     <div class="container site-header__inner">
-      <a class="brand" href="/" aria-label="STIT Al Wafi Bogor">
+      <a class="brand" href="./" aria-label="STIT Al Wafi Bogor">
         <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="assets/stit-icon.png" alt=""></span>
         <span class="brand__text">
           <strong class="brand__name">STIT AL WAFI</strong>

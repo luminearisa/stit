@@ -21,29 +21,40 @@ function get_stored_events(): array
     return is_array($data) ? $data : [];
 }
 
-function save_stored_events(array $events): void
+function save_stored_events(array $events): bool
 {
-    file_put_contents(
-        events_json_path(),
-        json_encode($events, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        LOCK_EX
-    );
+    $file = events_json_path();
+    $dir = dirname($file);
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return false;
+    }
+    $json = json_encode($events, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($json === false) {
+        return false;
+    }
+    return @file_put_contents($file, $json, LOCK_EX) !== false;
 }
+
+/** Slug event dibatasi agar kompatibel dengan kolom MySQL (source/event_slug). */
+const EVENT_SLUG_MAX_LENGTH = 48;
 
 function slugify_event(string $text): string
 {
     $text = strtolower(trim($text));
     $text = preg_replace('/[^a-z0-9]+/', '-', $text) ?? '';
-    return trim($text, '-') ?: 'event-' . substr(md5((string) time()), 0, 6);
+    $slug = trim(substr(trim($text, '-'), 0, EVENT_SLUG_MAX_LENGTH), '-');
+    return $slug !== '' ? $slug : 'event-' . substr(bin2hex(random_bytes(3)), 0, 6);
 }
 
 function unique_event_slug(string $slug, array $events): string
 {
     $base = slugify_event($slug);
     $slug = $base;
+    $existing = array_column($events, 'slug');
     $i = 2;
-    while (in_array($slug, array_column($events, 'slug'), true)) {
-        $slug = $base . '-' . $i++;
+    while (in_array($slug, $existing, true)) {
+        $suffix = '-' . $i++;
+        $slug = rtrim(substr($base, 0, EVENT_SLUG_MAX_LENGTH - strlen($suffix)), '-') . $suffix;
     }
     return $slug;
 }
@@ -84,6 +95,39 @@ function parse_event_datetime(string $dateText, string $timeText, bool $end = fa
     );
 }
 
+/** Flyer event harus berupa path gambar lokal di folder assets yang aman. */
+function normalize_event_flyer($value): string
+{
+    $default = 'assets/flyer.jpeg';
+    if (!is_string($value)) {
+        return $default;
+    }
+    $value = trim(str_replace('\\', '/', $value));
+    if ($value === '' || $value[0] === '/' || str_contains($value, '..') || str_contains($value, "\0")) {
+        return $default;
+    }
+    if (!preg_match('#^assets/(?:flyers/)?[A-Za-z0-9][A-Za-z0-9._-]*\.(?:jpe?g|png|webp)$#i', $value)) {
+        return $default;
+    }
+    return $value;
+}
+
+/** Tema event: hanya 4 warna hex yang dikenal, sisanya kembali ke default. */
+function normalize_event_theme($value): array
+{
+    $defaults = [
+        'primary' => '#0a2140', 'secondary' => '#123a5c',
+        'accent' => '#d9744f', 'gold' => '#c5a059',
+    ];
+    $input = is_array($value) ? $value : [];
+    $theme = [];
+    foreach ($defaults as $key => $fallback) {
+        $color = isset($input[$key]) && is_string($input[$key]) ? trim($input[$key]) : '';
+        $theme[$key] = preg_match('/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/', $color) ? $color : $fallback;
+    }
+    return $theme;
+}
+
 /** Lengkapi event hasil OCR dengan field standar yang dipakai index.php & event.php. */
 function normalize_event(array $input, ?string $forceSlug = null): array
 {
@@ -100,7 +144,7 @@ function normalize_event(array $input, ?string $forceSlug = null): array
         ? [implode(' ', array_slice($parts, 0, $half)), implode(' ', array_slice($parts, $half))]
         : [$titleLine];
 
-    $flyer = (string) ($input['flyer'] ?? 'assets/flyer.jpeg');
+    $flyer = normalize_event_flyer($input['flyer'] ?? 'assets/flyer.jpeg');
     $dateLabel = (string) ($input['date'] ?? '-');
     $timeLabel = (string) ($input['time'] ?? '-');
     $startAt = parse_event_datetime($dateLabel, $timeLabel, false);
@@ -180,10 +224,7 @@ function normalize_event(array $input, ?string $forceSlug = null): array
         'end_at'          => $endAt,
         'flyer'           => $flyer,
         'flyer_image'     => $flyer,
-        'theme'           => $input['theme'] ?? [
-            'primary' => '#0a2140', 'secondary' => '#123a5c',
-            'accent' => '#d9744f', 'gold' => '#c5a059',
-        ],
+        'theme'           => normalize_event_theme($input['theme'] ?? null),
         'status'          => null,
         'organizer'       => (string) ($input['organizer'] ?? 'STIT Al Wafi Bogor'),
         'organizer_short' => 'STIT AL WAFI',
@@ -256,7 +297,9 @@ function create_stored_event(array $input): array
     $events = get_stored_events();
     $event = normalize_event($input);
     $events[] = $event;
-    save_stored_events($events);
+    if (!save_stored_events($events)) {
+        throw new RuntimeException('Gagal menulis data event.');
+    }
     return $event;
 }
 
@@ -279,12 +322,17 @@ function update_stored_event(string $slug, array $input): ?array
         }
 
         $merged = array_merge($current, $input);
+        if (is_array($current['theme'] ?? null) && is_array($input['theme'] ?? null)) {
+            $merged['theme'] = array_merge($current['theme'], $input['theme']);
+        }
         $merged['slug'] = $slug;
         $merged['created_at'] = $current['created_at'] ?? date('Y-m-d H:i:s');
         $updated = normalize_event($merged, $slug);
 
         $events[$index] = $updated;
-        save_stored_events($events);
+        if (!save_stored_events($events)) {
+            throw new RuntimeException('Gagal menulis data event.');
+        }
         return $updated;
     }
     return null;
@@ -297,6 +345,8 @@ function delete_stored_event(string $slug): bool
     if (count($kept) === count($events)) {
         return false;
     }
-    save_stored_events($kept);
+    if (!save_stored_events($kept)) {
+        throw new RuntimeException('Gagal menulis data event.');
+    }
     return true;
 }

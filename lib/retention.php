@@ -10,6 +10,7 @@ const EVENT_RETENTION_DAYS = 10;
 
 require_once __DIR__ . '/events-store.php';
 require_once __DIR__ . '/certificates.php';
+require_once __DIR__ . '/files.php';
 
 /** Waktu selesai event (UNIX timestamp), dari field mana pun yang tersedia. */
 function event_end_timestamp(array $event): ?int
@@ -92,6 +93,18 @@ function retention_delete_event_data(array $slugs): void
         $pdo = db();
         $placeholders = implode(',', array_fill(0, count($slugs), '?'));
 
+        // Hapus file bukti bayar & invoice milik pendaftar event kedaluwarsa.
+        $stmt = $pdo->prepare("SELECT payment_proof, invoice_file FROM registrations WHERE source IN ($placeholders)");
+        $stmt->execute($slugs);
+        foreach ($stmt->fetchAll() as $registration) {
+            if (!empty($registration['payment_proof'])) {
+                delete_uploaded_file((string) $registration['payment_proof'], 'assets/payment-proofs');
+            }
+            if (!empty($registration['invoice_file'])) {
+                delete_uploaded_file((string) $registration['invoice_file'], 'assets/invoices');
+            }
+        }
+
         $stmt = $pdo->prepare("DELETE FROM registrations WHERE source IN ($placeholders)");
         $stmt->execute($slugs);
 
@@ -140,20 +153,12 @@ function purge_expired_events(array $events, ?int $now = null): array
                 break;
             }
         }
-        if (str_starts_with($flyer, 'assets/flyers/')) {
-            $file = __DIR__ . '/../' . $flyer;
-            if (is_file($file)) {
-                unlink($file);
-            }
-        }
+        delete_uploaded_file($flyer, 'assets/flyers');
 
         // Template sertifikat + gambarnya.
         $template = get_certificate_config($slug);
         if ($template) {
-            $file = __DIR__ . '/../' . (string) ($template['image'] ?? '');
-            if (is_file($file)) {
-                unlink($file);
-            }
+            delete_uploaded_file((string) ($template['image'] ?? ''), 'assets/certificates');
             delete_certificate_config($slug);
         }
     }

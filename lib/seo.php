@@ -8,6 +8,22 @@ if (!defined('SEO_BASE_URL')) {
     define('SEO_BASE_URL', 'https://alwafi.ac.id');
 }
 
+/**
+ * Subfolder tempat aplikasi dipasang (config.php `base_path`), mis. `/event`.
+ * Dipakai agar canonical, Open Graph, dan sitemap menunjuk URL yang benar.
+ */
+if (!defined('SEO_BASE_PATH')) {
+    $seoBasePath = '';
+    $seoConfigFile = __DIR__ . '/../config.php';
+    if (is_file($seoConfigFile)) {
+        $seoConfig = require $seoConfigFile;
+        if (is_array($seoConfig) && isset($seoConfig['base_path']) && is_string($seoConfig['base_path'])) {
+            $seoBasePath = $seoConfig['base_path'];
+        }
+    }
+    define('SEO_BASE_PATH', trim(str_replace('\\', '/', $seoBasePath), '/'));
+}
+
 /** Ubah path menjadi URL absolut di domain kanonik. */
 function seo_url(string $path = ''): string
 {
@@ -15,7 +31,11 @@ function seo_url(string $path = ''): string
     if (preg_match('#^https?://#i', $path)) {
         return $path;
     }
-    return rtrim(SEO_BASE_URL, '/') . '/' . $path;
+    $base = rtrim(SEO_BASE_URL, '/');
+    if (SEO_BASE_PATH !== '') {
+        $base .= '/' . SEO_BASE_PATH;
+    }
+    return $base . '/' . $path;
 }
 
 /** Cetak tag SEO standar: canonical, robots, Open Graph, Twitter Card. */

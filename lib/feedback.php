@@ -24,12 +24,21 @@ function save_feedback(array $input): array
         throw new InvalidArgumentException('Alamat email tidak valid.');
     }
 
+    $eventSlug = $clean('event_slug', 80);
+    if ($eventSlug !== '') {
+        $event = get_event($eventSlug);
+        if (!$event) {
+            throw new InvalidArgumentException('Event tidak ditemukan.');
+        }
+        $eventSlug = (string) $event['slug'];
+    }
+
     $record = [
         'id' => uuid_v4(),
         'name' => $name !== '' ? $name : null,
         'email' => $email !== '' ? $email : null,
         'message' => $message !== '' ? $message : null,
-        'event_slug' => $clean('event_slug', 80) !== '' ? $clean('event_slug', 80) : null,
+        'event_slug' => $eventSlug !== '' ? $eventSlug : null,
         'created_at' => date('Y-m-d H:i:s'),
     ];
 

@@ -9,9 +9,15 @@ declare(strict_types=1);
 
 $path = trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '', '/');
 
-// Blokir file sensitif & folder internal.
+// Blokir file sensitif, dotfile/dotdir, dan folder internal.
 if (preg_match('#^(config|db|router)(\.php)?$#i', $path)
+    || (preg_match('#(^|/)\.#', $path) && strpos($path, '.well-known/') !== 0)
+    || preg_match('#^(README.*|config\.example\.php)$#i', $path)
     || $path === 'data.db'
+    || $path === 'lib'
+    || $path === 'data'
+    || $path === 'assets/invoices'
+    || $path === 'assets/payment-proofs'
     || strpos($path, 'lib/') === 0
     || strpos($path, 'data/') === 0
     || strpos($path, 'assets/invoices/') === 0
@@ -24,6 +30,8 @@ if ($path === '') {
     $path = 'index.php';
 } elseif ($path === 'sitemap.xml') {
     $path = 'sitemap.php';
+} elseif ($path === 'robots.txt') {
+    $path = 'robots.php';
 } elseif (strpos($path, '.') === false) {
     $candidate = __DIR__ . '/' . $path . '.php';
     if (is_file($candidate)) {

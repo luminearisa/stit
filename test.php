@@ -9,20 +9,24 @@ require_once __DIR__ . '/lib/test-forms.php';
 $slug = isset($_GET['slug']) && is_string($_GET['slug']) ? $_GET['slug'] : '';
 $detail = get_event($slug);
 if (!$detail) {
-    header('Location: /');
+    header('Location: ./');
     exit;
 }
 $event = array_merge($event, $detail);
 
 $testKey = isset($_GET['test']) && is_string($_GET['test']) ? $_GET['test'] : 'pre_test';
+$presensiConfig = presensi_config(is_array($detail['presensi'] ?? null) ? $detail['presensi'] : []);
+$menuItem = $presensiConfig['items'][$testKey] ?? null;
+if (!$menuItem || empty($menuItem['enabled'])) {
+    header('Location: presensi?slug=' . rawurlencode($slug));
+    exit;
+}
 $testOverride = is_array($detail['tests'][$testKey] ?? null) ? $detail['tests'][$testKey] : [];
 $test = test_form_config($testKey, $testOverride);
 if (!$test) {
     header('Location: presensi?slug=' . rawurlencode($slug));
     exit;
 }
-
-$presensiConfig = presensi_config(is_array($detail['presensi'] ?? null) ? $detail['presensi'] : []);
 $testLabel = (string) ($presensiConfig['items'][$testKey]['label'] ?? strtoupper($testKey));
 $presensiUrl = 'presensi?slug=' . rawurlencode((string) $event['slug']);
 $eventUrl = 'event?slug=' . rawurlencode((string) $event['slug']);
@@ -53,7 +57,7 @@ $theme = theme_style($event);
 
   <header class="site-header" id="site-header">
     <div class="container site-header__inner">
-      <a class="brand" href="/" aria-label="STIT Al Wafi Bogor">
+      <a class="brand" href="./" aria-label="STIT Al Wafi Bogor">
         <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="assets/stit-icon.png" alt=""></span>
         <span class="brand__text">
           <strong class="brand__name">STIT AL WAFI</strong>

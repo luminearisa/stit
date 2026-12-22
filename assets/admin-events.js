@@ -68,7 +68,7 @@
   }
 
   async function api(payload) {
-    const response = await fetch('/api/admin', {
+    const response = await fetch('api/admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...payload, csrf_token: window.ADMIN_CSRF_TOKEN || '' }),
@@ -272,11 +272,11 @@
             <img class="generated-item__thumb" src="${escapeHtml(ev.flyer || 'assets/flyer.jpeg')}" alt="Flyer ${escapeHtml(ev.title)}">
             <div>
               <strong>${escapeHtml(ev.title)}</strong>
-              <small>${escapeHtml(ev.date || '-')} · /event?slug=${encodeURIComponent(ev.slug)}</small>
+              <small>${escapeHtml(ev.date || '-')} · event?slug=${encodeURIComponent(ev.slug)}</small>
             </div>
           </div>
           <div class="generated-item__actions">
-            <a class="btn btn--outline" href="/event?slug=${encodeURIComponent(ev.slug)}" target="_blank" rel="noopener noreferrer">Lihat</a>
+            <a class="btn btn--outline" href="event?slug=${encodeURIComponent(ev.slug)}" target="_blank" rel="noopener noreferrer">Lihat</a>
             <button class="btn btn--outline" type="button" data-event-edit="${escapeHtml(ev.slug)}">Edit</button>
             <button class="admin-delete" type="button" data-event-slug="${escapeHtml(ev.slug)}">Hapus</button>
           </div>
@@ -364,7 +364,7 @@
       formData.append('action', 'flyer_upload');
       formData.append('csrf_token', window.ADMIN_CSRF_TOKEN || '');
       formData.append('flyer', file);
-      const uploadResponse = await fetch('/api/admin', { method: 'POST', body: formData });
+      const uploadResponse = await fetch('api/admin', { method: 'POST', body: formData });
       const uploadResult = await uploadResponse.json();
       if (!uploadResponse.ok || !uploadResult.ok) throw new Error(uploadResult.error || 'Gagal mengupload flyer.');
       flyerUrl = uploadResult.url;
@@ -491,7 +491,7 @@
       const { response, data: result } = await api(payload);
       if (!response.ok || !result.ok) throw new Error(result.error || 'Gagal menyimpan event.');
       const message = (editingSlug ? 'Event berhasil diperbarui: ' : 'Event berhasil dibuat: ')
-        + '/event?slug=' + result.event.slug;
+        + 'event?slug=' + result.event.slug;
       resetForm();
       setStep(3);
       showStatus(message);

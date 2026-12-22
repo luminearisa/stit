@@ -14,6 +14,7 @@ $hasEvent = $detail !== null;
 
 if ($hasEvent) {
     $event = array_merge($event, $detail);
+    $contactInfo = $detail['contact'] ?? $contact;
     $presensiConfig = presensi_config(is_array($detail['presensi'] ?? null) ? $detail['presensi'] : []);
     $items = array_filter(
         $presensiConfig['items'],
@@ -24,6 +25,7 @@ if ($hasEvent) {
     $pageTitle = 'Presensi — ' . $event['title'];
     $pageDescription = $presensiConfig['description'];
 } else {
+    $contactInfo = $contact;
     $presensiConfig = presensi_config();
     $items = [];
     $eventUrl = '';
@@ -59,7 +61,7 @@ $theme = theme_style($event);
 
   <header class="site-header" id="site-header">
     <div class="container site-header__inner">
-      <a class="brand" href="/" aria-label="STIT Al Wafi Bogor">
+      <a class="brand" href="./" aria-label="STIT Al Wafi Bogor">
         <span class="brand__mark brand__mark--icon" aria-hidden="true"><img src="assets/stit-icon.png" alt=""></span>
         <span class="brand__text">
           <strong class="brand__name">STIT AL WAFI</strong>
@@ -68,7 +70,7 @@ $theme = theme_style($event);
       </a>
       <nav class="site-header__desktop" aria-label="Navigasi utama">
         <ul class="nav" role="list">
-          <li><a class="nav__link" href="/">Semua Event</a></li>
+          <li><a class="nav__link" href="./">Semua Event</a></li>
           <li><a class="nav__link nav__link--active" href="<?= e($presensiUrl) ?>">Presensi</a></li>
           <?php if ($hasEvent): ?>
             <li><a class="nav__link" href="sertifikat?event=<?= e($event['slug']) ?>">E-Sertifikat</a></li>
@@ -87,7 +89,7 @@ $theme = theme_style($event);
     <div class="mobile-menu" id="mobile-menu" hidden>
       <div class="container">
         <ul class="nav nav--mobile" role="list">
-          <li><a class="nav__link" href="/">Semua Event</a></li>
+          <li><a class="nav__link" href="./">Semua Event</a></li>
           <li><a class="nav__link" href="<?= e($presensiUrl) ?>">Presensi</a></li>
           <?php if ($hasEvent): ?>
             <li><a class="nav__link" href="sertifikat?event=<?= e($event['slug']) ?>">E-Sertifikat</a></li>
@@ -141,7 +143,7 @@ $theme = theme_style($event);
               <?= icon('calendar') ?>
               <h3>Belum ada event aktif</h3>
               <p>Belum ada event yang bisa dibuka presensinya saat ini.</p>
-              <a class="btn btn--gold" href="/">Lihat Halaman Event</a>
+              <a class="btn btn--gold" href="./">Lihat Halaman Event</a>
             </div>
           <?php else: ?>
             <div class="presensi-picker">
@@ -216,7 +218,7 @@ $theme = theme_style($event);
 
           <div class="presensi-note">
             <?= icon('sparkles') ?>
-            <p>Menu presensi dapat berbeda untuk setiap event dan dapat diubah oleh panitia kapan saja. Jika ada kendala, hubungi panitia di <strong><?= e($contact['whatsapp']) ?></strong>.</p>
+            <p>Menu presensi dapat berbeda untuk setiap event dan dapat diubah oleh panitia kapan saja. Jika ada kendala, hubungi panitia di <strong><?= e($contactInfo['whatsapp']) ?></strong>.</p>
           </div>
         </div>
       </section>
@@ -279,7 +281,7 @@ $theme = theme_style($event);
           <a href="<?= e($eventUrl) ?>"><?= icon('calendar') ?> Detail Event</a>
           <a href="sertifikat?event=<?= e($event['slug']) ?>"><?= icon('check') ?> E-Sertifikat</a>
         <?php else: ?>
-          <a href="/"><?= icon('calendar') ?> Semua Event</a>
+          <a href="./"><?= icon('calendar') ?> Semua Event</a>
         <?php endif; ?>
       </div>
     </div>
