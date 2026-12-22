@@ -183,7 +183,7 @@ export default function Navbar() {
                         {/* CTA Button */}
                         <div className="hidden lg:block">
                             <Link
-                                href="https://siakad.alwafi.ac.id/register"
+                                href="https://pmb.alwafi.ac.id/"
                                 className="group relative inline-flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-gold to-gold-hover text-white font-semibold rounded-full overflow-hidden shadow-md shadow-gold/25 hover:shadow-lg hover:shadow-gold/40 transition-all duration-300 hover:scale-105"
                             >
                                 <span className="relative z-10 text-sm font-bold">Daftar Sekarang</span>
@@ -273,7 +273,7 @@ export default function Navbar() {
                         {/* Mobile CTA & Contact */}
                         <div className="mt-8 pt-6 border-t border-stone-200 space-y-3">
                             <Link
-                                href="https://siakad.alwafi.ac.id/register"
+                                href="https://pmb.alwafi.ac.id/"
                                 onClick={() => setIsMenuOpen(false)}
                                 className="group relative w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-gold to-gold-hover text-white font-bold rounded-2xl overflow-hidden shadow-xl shadow-gold/20"
                             >

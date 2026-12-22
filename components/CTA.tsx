@@ -17,7 +17,7 @@ export default function CTA() {
 
                 <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                     <a
-                        href="https://siakad.alwafi.ac.id/register"
+                        href="https://pmb.alwafi.ac.id/"
                         className="px-8 py-3.5 bg-gradient-to-r from-[#D4AF37] to-[#C5A059] text-stone-950 font-bold rounded-full shadow-lg shadow-gold/20 hover:brightness-110 hover:scale-105 transition-all text-base flex items-center gap-2"
                     >
                         <span>+ Daftar Sekarang</span>

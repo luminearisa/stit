@@ -57,7 +57,7 @@ export default function Hero() {
                         {/* CTA Action Buttons */}
                         <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start pt-2">
                             <Link
-                                href="https://siakad.alwafi.ac.id/register"
+                                href="https://pmb.alwafi.ac.id/"
                                 className="group relative inline-flex items-center justify-center gap-2 px-8 py-4 bg-gradient-to-r from-gold via-[#C5A059] to-gold-hover text-white font-bold text-base rounded-full shadow-lg shadow-gold/30 hover:shadow-xl hover:shadow-gold/50 transition-all transform hover:-translate-y-0.5"
                             >
                                 <span>Daftar Sekarang</span>
