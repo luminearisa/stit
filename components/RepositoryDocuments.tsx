@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   repositoryCategories,
   repositoryDocuments,
   repositoryYears,
+  type RepositoryDocument,
 } from '@/data/documents';
 
 const PAGE_SIZE = 5;
@@ -32,6 +33,78 @@ export default function RepositoryDocuments() {
   const [year, setYear] = useState<number>(repositoryYears[0] ?? 2026);
   const [query, setQuery] = useState('');
   const [pages, setPages] = useState<Record<string, number>>({});
+  const [previewDoc, setPreviewDoc] = useState<RepositoryDocument | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const docxContainerRef = useRef<HTMLDivElement | null>(null);
+  const docxScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const closePreview = useCallback(() => {
+    setPreviewDoc(null);
+    setPreviewLoading(false);
+    setPreviewError(null);
+  }, []);
+
+  const openPreview = (doc: RepositoryDocument) => {
+    setPreviewError(null);
+    setPreviewLoading(doc.type === 'DOCX');
+    setPreviewDoc(doc);
+  };
+
+  useEffect(() => {
+    if (!previewDoc) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closePreview();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [previewDoc, closePreview]);
+
+  useEffect(() => {
+    if (!previewDoc || previewDoc.type !== 'DOCX') return;
+    const container = docxContainerRef.current;
+    if (!container) return;
+    let cancelled = false;
+    container.innerHTML = '';
+    if (docxScrollRef.current) docxScrollRef.current.scrollTop = 0;
+    setPreviewLoading(true);
+    setPreviewError(null);
+
+    (async () => {
+      try {
+        const response = await fetch(previewDoc.url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const blob = await response.blob();
+        const { renderAsync } = await import('docx-preview');
+        if (cancelled || !docxContainerRef.current) return;
+        await renderAsync(blob, docxContainerRef.current, undefined, {
+          inWrapper: true,
+          breakPages: true,
+          ignoreLastRenderedPageBreak: true,
+        });
+        if (!cancelled) {
+          requestAnimationFrame(() => {
+            if (!cancelled && docxScrollRef.current) docxScrollRef.current.scrollTop = 0;
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          setPreviewError('Preview dokumen gagal dimuat. Silakan gunakan tombol Unduh.');
+        }
+      } finally {
+        if (!cancelled) setPreviewLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [previewDoc]);
 
   const changeYear = (value: number) => {
     setYear(value);
@@ -167,16 +240,26 @@ export default function RepositoryDocuments() {
                             </p>
                           </div>
                         </div>
-                        <a
-                          href={doc.url}
-                          download={doc.fileName}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-gold to-gold-hover text-white font-bold rounded-xl hover:shadow-lg hover:shadow-gold/30 hover:scale-105 transition-all text-xs uppercase tracking-wider shadow-sm shrink-0"
-                        >
-                          <ion-icon name="download-outline" class="text-base"></ion-icon>
-                          Unduh
-                        </a>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openPreview(doc)}
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-gold/40 text-[#8C6718] font-bold rounded-xl hover:bg-gold/10 hover:border-gold hover:shadow-md transition-all text-xs uppercase tracking-wider shadow-sm shrink-0"
+                          >
+                            <ion-icon name="eye-outline" class="text-base"></ion-icon>
+                            Preview
+                          </button>
+                          <a
+                            href={doc.url}
+                            download={doc.fileName}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-gold to-gold-hover text-white font-bold rounded-xl hover:shadow-lg hover:shadow-gold/30 hover:scale-105 transition-all text-xs uppercase tracking-wider shadow-sm shrink-0"
+                          >
+                            <ion-icon name="download-outline" class="text-base"></ion-icon>
+                            Unduh
+                          </a>
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -233,6 +316,100 @@ export default function RepositoryDocuments() {
           );
         })}
       </div>
+
+      {/* Modal preview dokumen */}
+      {previewDoc && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-stone-900/60 backdrop-blur-sm p-3 md:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${previewDoc.title}`}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closePreview();
+          }}
+        >
+          <div className="flex h-[90dvh] w-full max-w-7xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <header className="flex items-start justify-between gap-4 border-b border-stone-200 bg-[#F5EFE6] px-5 py-4 md:px-6">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-md border border-gold/30 bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#8C6718] shrink-0">
+                    {previewDoc.type}
+                  </span>
+                  <span className="truncate text-xs text-stone-500">{previewDoc.category}</span>
+                </div>
+                <h3 className="mt-1 truncate font-heading text-base font-bold text-stone-900 md:text-lg">
+                  {previewDoc.title}
+                </h3>
+                <p className="mt-0.5 truncate text-xs text-stone-400">{previewDoc.fileName}</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {previewDoc.type === 'PDF' && (
+                  <a
+                    href={previewDoc.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-600 transition-all hover:border-gold hover:text-gold"
+                  >
+                    <ion-icon name="open-outline" class="text-base"></ion-icon>
+                    <span className="hidden sm:inline">Tab Baru</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={closePreview}
+                  aria-label="Tutup preview"
+                  className="grid h-9 w-9 place-items-center rounded-xl border border-stone-200 bg-white text-stone-500 transition-all hover:border-stone-300 hover:text-stone-800"
+                >
+                  <ion-icon name="close-outline" class="text-xl"></ion-icon>
+                </button>
+              </div>
+            </header>
+
+            {previewDoc.type === 'PDF' ? (
+              <iframe
+                key={previewDoc.url}
+                src={previewDoc.url}
+                title={`Preview ${previewDoc.title}`}
+                className="min-h-0 w-full flex-1 bg-stone-100"
+              />
+            ) : (
+              <div
+                ref={docxScrollRef}
+                className="relative min-h-0 flex-1 overflow-auto bg-stone-100"
+              >
+                {previewLoading && (
+                  <div className="absolute inset-0 z-10 grid place-items-center bg-stone-100/90">
+                    <div className="flex flex-col items-center gap-3 text-xs font-semibold uppercase tracking-wider text-stone-500">
+                      <span className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent"></span>
+                      Memuat preview...
+                    </div>
+                  </div>
+                )}
+                {previewError && (
+                  <div className="grid h-full place-items-center p-6 text-center">
+                    <div>
+                      <ion-icon name="alert-circle-outline" class="text-4xl text-red-400"></ion-icon>
+                      <p className="mt-3 text-sm text-stone-600">{previewError}</p>
+                      <a
+                        href={previewDoc.url}
+                        download={previewDoc.fileName}
+                        className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold to-gold-hover px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition-all hover:shadow-lg"
+                      >
+                        <ion-icon name="download-outline" class="text-base"></ion-icon>
+                        Unduh Dokumen
+                      </a>
+                    </div>
+                  </div>
+                )}
+                <div
+                  ref={docxContainerRef}
+                  className={`docx-preview min-h-full p-4 md:p-6 ${previewError ? 'hidden' : ''}`}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

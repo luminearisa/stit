@@ -62,3 +62,15 @@ body {
 .animate-float-delayed {
   animation: float-delayed 5s ease-in-out infinite;
 }
+
+/* Preview DOCX (docx-preview) */
+.docx-preview .docx-wrapper {
+  background: transparent !important;
+  padding: 0 !important;
+  align-items: flex-start !important;
+}
+
+.docx-preview .docx-wrapper > section.docx {
+  margin: 0 auto 1.25rem !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08) !important;
+}
