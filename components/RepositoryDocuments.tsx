@@ -159,8 +159,11 @@ export default function RepositoryDocuments() {
                             <p className="text-sm md:text-base font-semibold text-stone-800 leading-snug">
                               {doc.title}
                             </p>
-                            <p className="text-xs text-stone-400 truncate mt-0.5">
-                              {doc.fileName}
+                            <p className="text-xs text-stone-400 mt-0.5 flex items-center gap-2 min-w-0">
+                              <span className="truncate">{doc.fileName}</span>
+                              <span className="shrink-0 rounded-md border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-stone-500">
+                                {doc.type}
+                              </span>
                             </p>
                           </div>
                         </div>
